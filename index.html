@@ -279,6 +279,7 @@ function evalTrees(model, x) {
   return s;
 }
 const sigmoid = z => 1 / (1 + Math.exp(-z));
+const ord = n => (n % 100 >= 11 && n % 100 <= 13) ? "th" : ({1: "st", 2: "nd", 3: "rd"}[n % 10] || "th");
 const pctRank = (arr, v) => { let k = 0; while (k < arr.length && arr[k] <= v) k++; return Math.max(1, Math.min(99, Math.round(100 * k / arr.length))); };
 
 /* ---------- tabs ---------- */
@@ -370,7 +371,7 @@ function runCoach(img) {
   $("#coachOut").innerHTML = `
     <div class="tag">
       <div class="sub">Photo appeal</div>
-      <div class="score">${pct}<small>th</small></div>
+      <div class="score">${pct}<small>${ord(pct)}</small></div>
       <div>Better than ${pct}% of the rescue-pet photos the model was trained on.</div>
     </div>
     <ul class="tips">${tips.slice(0, 4).map(t => `<li class="${t.warn ? "warn" : ""}"><b>${t.t}</b>${t.d}</li>`).join("")}</ul>

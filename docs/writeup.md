@@ -1,6 +1,6 @@
 # FurFund: turning pet-lover moments into paid vet bills
 
-**Live demo:** (link added at submission) · **Notebook:** FurFund: AI fundraising for shelters and rescuers · **Code:** MIT licence
+**Live demo:** https://saggambharath.github.io/furfund/ · **Notebook:** FurFund: AI fundraising for shelters and rescuers · **Code:** https://github.com/saggambharath/furfund (MIT licence)
 
 ## The problem
 
