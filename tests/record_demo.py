@@ -2,7 +2,7 @@
 import asyncio, json
 from playwright.async_api import async_playwright
 
-PAGE = "file:///home/claude/furfund/index.html"
+PAGE = "http://localhost:8765/index.html"  # served with the ONNX photo model and onnxruntime-web at /ortdist/
 FONT_CSS = open("/tmp/fonts.css").read()
 SHOTS = "/home/claude/ff/media"
 
@@ -31,6 +31,7 @@ OVERLAY = r"""
     if (!d) { d = document.createElement('div'); d.id = 'card0'; document.body.appendChild(d); } d.innerHTML = h; d.style.opacity = 1; };
   window.__move = (x, y) => { k.style.transform = `translate(${x - 13}px,${y - 13}px)`; };
   window.__tap = () => { k.classList.remove('tap'); void k.offsetWidth; k.classList.add('tap'); };
+  window.__photoUrl = async (u) => { const b = await (await fetch(u)).blob(); loadFile(new File([b], 'pet.jpg', { type: 'image/jpeg' })); };
   window.__photo = async (v) => {
     const cv = document.createElement('canvas'); cv.width = 1200; cv.height = 900; const x = cv.getContext('2d');
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -51,6 +52,7 @@ async def main():
                                    record_video_dir="/tmp/rec", record_video_size={"width": 1280, "height": 720})
         await ctx.route("**/fonts.googleapis.com/**", lambda r: r.fulfill(status=200, content_type="text/css", body=FONT_CSS))
         await ctx.route("**/fonts.gstatic.com/**", lambda r: r.abort())
+        await ctx.add_init_script("window.STAYLESS_ORT_BASE = 'http://localhost:8765/ortdist/';")
         pg = await ctx.new_page()
         await pg.goto(PAGE); await pg.wait_for_timeout(500)
         await pg.evaluate(OVERLAY)
@@ -75,16 +77,18 @@ async def main():
         # 1. Photo coach
         await cap("<b>1 · Photo coach</b>, free for every rescuer. Drop in a listing photo; it never leaves the phone.")
         await W(3500)
-        await pg.evaluate("v => __photo(v)", {"text": True}); await W(1200)
-        await cap("Detectors trained on 9,912 PetFinder.my photos flag real problems: text on the image, collage, pet too far away.")
+        await pg.evaluate("u => __photoUrl(u)", "demo/c_blur.jpg"); await W(1500)
+        await cap("A shaky shot: a DINOv2 image model, running on this device, flags blur and hidden eyes.")
         await W(5500)
-        await pg.evaluate("v => __photo(v)", {"blur": 8}); await W(1200)
-        await cap("A shaky shot gets one clear fix. Only detectors with out-of-fold AUC 0.71 to 0.96 are allowed to give tips.")
-        await W(5000)
         await pg.screenshot(path=f"{SHOTS}/shot1_coach.png")
-        await pg.evaluate("v => __photo(v)", {}); await W(1200)
-        await cap("A clean photo is ready to post. Now the paid part:")
-        await W(3000)
+        await pg.evaluate("u => __photoUrl(u)", "demo/c_far.jpg"); await W(1500)
+        await cap("Pet too far away? It says so. Trained on 9,912 PetFinder.my photos; each tip is right 60%+ of the time on unseen ones.")
+        await W(6000)
+        await pg.evaluate("u => __photoUrl(u)", "demo/c_up.jpg"); await W(1500)
+        await cap("A sharp photo: nothing to fix. Its appeal is modest, so the coach points to a strong story and sponsors.")
+        await W(5500)
+        await cap("Now the paid part:")
+        await W(1800)
         await click("#buyGlow", 900)
         await cap("<b>Glow-Up Pack</b>: pay what you want from RM5, all to the shelter. Checkout is a sandbox in this demo.")
         await click("#amounts button:nth-child(2)", 600); await W(1500)
@@ -134,7 +138,7 @@ async def main():
         await cap("Per 1,000 monthly users: about $132 raised (P50) against about $0.80 running cost. Inference is client-side.")
         await W(6000); await pg.screenshot(path=f"{SHOTS}/shot5_money.png")
         await scroll_to("#adoptMetrics")
-        await cap("Every number is out-of-fold, including the weak ones. Full notebook on Kaggle; code on GitHub (MIT).")
+        await cap("Every number is out-of-fold, including the weak ones. Two notebooks on Kaggle (CPU and GPU); code on GitHub (MIT).")
         await W(6000)
         await cap("")
         await pg.evaluate("h => __card(h)", "<h1>Stayless</h1><p>Live demo: saggambharath.github.io/stayless</p>"
