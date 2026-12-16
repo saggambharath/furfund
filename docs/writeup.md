@@ -1,6 +1,6 @@
 # FurFund: turning pet-lover moments into paid vet bills
 
-**Live demo:** https://saggambharath.github.io/furfund/ · **Notebook:** FurFund: AI fundraising for shelters and rescuers · **Code:** https://github.com/saggambharath/furfund (MIT licence)
+**Live demo:** https://saggambharath.github.io/furfund/ · **Demo video:** https://youtu.be/Sc1s76mUQwo · **Code:** https://github.com/saggambharath/furfund (MIT licence) · **Notebook:** attached under Project Files
 
 ## The problem
 
@@ -89,7 +89,7 @@ Running cost is low because inference happens on the user's device. Static hosti
 
 ## Demo video (under 3 minutes)
 
-1. Score a blurry photo, then a sharp one, and show the tips.
+1. Check a photo with text on it, a blurry one and a clean one, and show the tips.
 2. Buy the Glow-Up Pack (sandbox) and show the story and card.
 3. Fill a listing, watch the risk and what-ifs, and send the pet to the sponsor board.
 4. Sponsor a need, cheer pets, then press "Simulate a bot" to show the filter.
