@@ -1,0 +1,487 @@
+{
+ "model_file": "stayless_photo_coach.onnx",
+ "backbone": "vit_small_patch14_dinov2.lvd142m",
+ "input": "uint8 [N,224,224,3] RGB, centre square crop",
+ "flags": [
+  "Subject Focus",
+  "Eyes",
+  "Face",
+  "Near",
+  "Action",
+  "Accessory",
+  "Group",
+  "Collage",
+  "Human",
+  "Occlusion",
+  "Info",
+  "Blur"
+ ],
+ "percentiles": [
+  14.208,
+  20.713,
+  22.006,
+  22.863,
+  23.531,
+  24.186,
+  24.708,
+  25.235,
+  25.616,
+  26.043,
+  26.422,
+  26.794,
+  27.057,
+  27.35,
+  27.619,
+  27.926,
+  28.17,
+  28.459,
+  28.716,
+  28.947,
+  29.222,
+  29.505,
+  29.768,
+  29.939,
+  30.197,
+  30.48,
+  30.725,
+  30.993,
+  31.229,
+  31.551,
+  31.795,
+  32.027,
+  32.222,
+  32.464,
+  32.705,
+  32.937,
+  33.171,
+  33.388,
+  33.602,
+  33.804,
+  34.01,
+  34.189,
+  34.402,
+  34.607,
+  34.828,
+  35.088,
+  35.329,
+  35.56,
+  35.783,
+  36.0,
+  36.235,
+  36.47,
+  36.711,
+  36.947,
+  37.16,
+  37.393,
+  37.675,
+  37.951,
+  38.195,
+  38.505,
+  38.806,
+  39.054,
+  39.304,
+  39.579,
+  39.849,
+  40.138,
+  40.473,
+  40.749,
+  41.098,
+  41.471,
+  41.795,
+  42.122,
+  42.462,
+  42.779,
+  43.123,
+  43.484,
+  43.861,
+  44.215,
+  44.638,
+  45.139,
+  45.565,
+  46.045,
+  46.695,
+  47.183,
+  47.774,
+  48.391,
+  49.044,
+  49.764,
+  50.47,
+  51.195,
+  52.06,
+  53.161,
+  54.121,
+  55.474,
+  56.743,
+  58.416,
+  60.347,
+  62.632,
+  66.124,
+  71.247,
+  85.59
+ ],
+ "threshold_high": {
+  "Subject Focus": 0.073008231818676,
+  "Eyes": 0.8948974013328552,
+  "Face": 0.9441388249397278,
+  "Near": 0.8471457958221436,
+  "Action": 0.02561897411942482,
+  "Accessory": 0.14922480285167694,
+  "Group": 0.09897581487894058,
+  "Collage": 0.015009911730885506,
+  "Human": 0.09276113659143448,
+  "Occlusion": 0.17772163450717926,
+  "Info": 0.0732039362192154,
+  "Blur": 0.13619939982891083
+ },
+ "threshold_low": {
+  "Near": 0.8230857253074646,
+  "Face": 0.8642117977142334,
+  "Eyes": 0.6604816317558289,
+  "Subject Focus": 0.029049592092633247
+ },
+ "metrics": [
+  {
+   "model": "mean baseline",
+   "RMSE": 20.591,
+   "Spearman": 0.0
+  },
+  {
+   "model": "DINOv2-small + ridge",
+   "RMSE": 17.835,
+   "Spearman": 0.466
+  },
+  {
+   "model": "DINOv2-small + multi-task MLP head",
+   "RMSE": 17.938,
+   "Spearman": 0.462
+  },
+  {
+   "model": "DINOv2-small + RBF kernel ridge (RFF)",
+   "RMSE": 17.676,
+   "Spearman": 0.478
+  },
+  {
+   "model": "Shipped: 0.75 kernel ridge + 0.25 MLP",
+   "RMSE": 17.592,
+   "Spearman": 0.484
+  }
+ ],
+ "flag_table": [
+  {
+   "flag": "Subject Focus",
+   "prevalence": 0.02800000086426735,
+   "AUC head": 0.919,
+   "AUC logistic": 0.927,
+   "used by coach": true
+  },
+  {
+   "flag": "Eyes",
+   "prevalence": 0.7730000019073486,
+   "AUC head": 0.884,
+   "AUC logistic": 0.874,
+   "used by coach": true
+  },
+  {
+   "flag": "Face",
+   "prevalence": 0.9039999842643738,
+   "AUC head": 0.935,
+   "AUC logistic": 0.929,
+   "used by coach": true
+  },
+  {
+   "flag": "Near",
+   "prevalence": 0.8619999885559082,
+   "AUC head": 0.955,
+   "AUC logistic": 0.954,
+   "used by coach": true
+  },
+  {
+   "flag": "Action",
+   "prevalence": 0.009999999776482582,
+   "AUC head": 0.769,
+   "AUC logistic": 0.779,
+   "used by coach": true
+  },
+  {
+   "flag": "Accessory",
+   "prevalence": 0.06800000369548798,
+   "AUC head": 0.832,
+   "AUC logistic": 0.85,
+   "used by coach": true
+  },
+  {
+   "flag": "Group",
+   "prevalence": 0.1289999932050705,
+   "AUC head": 0.971,
+   "AUC logistic": 0.967,
+   "used by coach": true
+  },
+  {
+   "flag": "Collage",
+   "prevalence": 0.05000000074505806,
+   "AUC head": 0.99,
+   "AUC logistic": 0.99,
+   "used by coach": true
+  },
+  {
+   "flag": "Human",
+   "prevalence": 0.16599999368190765,
+   "AUC head": 0.972,
+   "AUC logistic": 0.972,
+   "used by coach": true
+  },
+  {
+   "flag": "Occlusion",
+   "prevalence": 0.1720000058412552,
+   "AUC head": 0.954,
+   "AUC logistic": 0.948,
+   "used by coach": true
+  },
+  {
+   "flag": "Info",
+   "prevalence": 0.061000000685453415,
+   "AUC head": 0.911,
+   "AUC logistic": 0.912,
+   "used by coach": true
+  },
+  {
+   "flag": "Blur",
+   "prevalence": 0.07000000029802322,
+   "AUC head": 0.844,
+   "AUC logistic": 0.853,
+   "used by coach": true
+  }
+ ],
+ "backbone_bench": [
+  {
+   "backbone": "mobilenetv3_large_100.ra_in1k",
+   "params_M": 4.2,
+   "dim": 1280,
+   "ridge_rmse": 18.717,
+   "svr_rmse": 18.523,
+   "svr_spearman": 0.404,
+   "secs": 461.0
+  },
+  {
+   "backbone": "efficientnet_b0.ra_in1k",
+   "params_M": 4.0,
+   "dim": 1280,
+   "ridge_rmse": 18.533,
+   "svr_rmse": 18.362,
+   "svr_spearman": 0.415,
+   "secs": 410.0
+  },
+  {
+   "backbone": "convnext_atto.d2_in1k",
+   "params_M": 3.4,
+   "dim": 320,
+   "ridge_rmse": 18.593,
+   "svr_rmse": 18.498,
+   "svr_spearman": 0.4,
+   "secs": 140.0
+  },
+  {
+   "backbone": "vit_small_patch14_dinov2.lvd142m",
+   "params_M": 21.6,
+   "dim": 384,
+   "ridge_rmse": 17.835,
+   "svr_rmse": 17.607,
+   "svr_spearman": 0.488,
+   "secs": 155.0
+  },
+  {
+   "backbone": "fastvit_mci0.apple_mclip",
+   "params_M": 10.9,
+   "dim": 1024,
+   "ridge_rmse": 18.332,
+   "svr_rmse": 18.331,
+   "svr_spearman": 0.427,
+   "secs": 351.0
+  },
+  {
+   "backbone": "vit_base_patch16_clip_224.openai",
+   "params_M": 85.8,
+   "dim": 768,
+   "ridge_rmse": 17.779,
+   "svr_rmse": 17.759,
+   "svr_spearman": 0.472,
+   "secs": 271.0
+  },
+  {
+   "backbone": "vit_large_patch14_clip_224.openai",
+   "params_M": 303.2,
+   "dim": 1024,
+   "ridge_rmse": 17.635,
+   "svr_rmse": 17.577,
+   "svr_spearman": 0.482,
+   "secs": 407.0
+  },
+  {
+   "backbone": "mean baseline",
+   "params_M": 0.0,
+   "dim": 0,
+   "ridge_rmse": 20.591,
+   "svr_rmse": "",
+   "svr_spearman": "",
+   "secs": ""
+  }
+ ],
+ "blend": [
+  {
+   "RFF weight": 0.0,
+   "RMSE": 17.938,
+   "Spearman": 0.462
+  },
+  {
+   "RFF weight": 0.25,
+   "RMSE": 17.724,
+   "Spearman": 0.475
+  },
+  {
+   "RFF weight": 0.5,
+   "RMSE": 17.608,
+   "Spearman": 0.483
+  },
+  {
+   "RFF weight": 0.75,
+   "RMSE": 17.592,
+   "Spearman": 0.484
+  },
+  {
+   "RFF weight": 1.0,
+   "RMSE": 17.676,
+   "Spearman": 0.478
+  }
+ ],
+ "rff": {
+  "gamma_x_d": 0.5,
+  "alpha": 3.0,
+  "D": 4096
+ },
+ "quant_check": {
+  "MB": 33.2,
+  "appeal mean |change|": 0.144,
+  "appeal max |change|": 0.525,
+  "flag prob max |change|": 0.051
+ },
+ "robustness": {
+  "bilinear resize": 0.26,
+  "lanczos resize": 0.2,
+  "box resize": 0.45,
+  "JPEG quality 70": 1.63
+ },
+ "latency_ms_cpu": 113,
+ "top20_vs_bottom20": [
+  56.0,
+  26.7
+ ],
+ "error_by_bucket": [
+  {
+   "bucket": "(-0.001, 20.0]",
+   "photos": "1417.0",
+   "mean abs error": "20.7",
+   "mean prediction": "34.0"
+  },
+  {
+   "bucket": "(20.0, 40.0]",
+   "photos": "5119.0",
+   "mean abs error": "7.3",
+   "mean prediction": "34.8"
+  },
+  {
+   "bucket": "(40.0, 60.0]",
+   "photos": "2088.0",
+   "mean abs error": "10.1",
+   "mean prediction": "41.3"
+  },
+  {
+   "bucket": "(60.0, 80.0]",
+   "photos": "727.0",
+   "mean abs error": "22.3",
+   "mean prediction": "46.9"
+  },
+  {
+   "bucket": "(80.0, 100.0]",
+   "photos": "561.0",
+   "mean abs error": "40.3",
+   "mean prediction": "54.0"
+  }
+ ],
+ "tip_rule": "score >= threshold; score = p for problem flags, 1 - p for Near/Face/Eyes; loosest of the 90/95/97.5/99th percentile of photos without the problem whose out-of-fold precision is at least 0.60 (else the 99th)",
+ "tip_thresholds": {
+  "Blur": 0.41618698835372925,
+  "Occlusion": 0.17772163450717926,
+  "Group": 0.23702263832092285,
+  "Human": 0.09276113659143448,
+  "Collage": 0.0572571828961372,
+  "Info": 0.5095965266227722,
+  "Near": 0.3348716199398041,
+  "Face": 0.2916998863220215,
+  "Eyes": 0.339518278837204
+ },
+ "tip_table": [
+  {
+   "flag": "Blur",
+   "q": 0.99,
+   "precision": 0.594,
+   "recall": 0.195,
+   "fires_on": 0.023
+  },
+  {
+   "flag": "Occlusion",
+   "q": 0.9,
+   "precision": 0.649,
+   "recall": 0.889,
+   "fires_on": 0.236
+  },
+  {
+   "flag": "Group",
+   "q": 0.95,
+   "precision": 0.719,
+   "recall": 0.864,
+   "fires_on": 0.155
+  },
+  {
+   "flag": "Human",
+   "q": 0.9,
+   "precision": 0.653,
+   "recall": 0.942,
+   "fires_on": 0.24
+  },
+  {
+   "flag": "Collage",
+   "q": 0.975,
+   "precision": 0.666,
+   "recall": 0.955,
+   "fires_on": 0.071
+  },
+  {
+   "flag": "Info",
+   "q": 0.99,
+   "precision": 0.726,
+   "recall": 0.41,
+   "fires_on": 0.035
+  },
+  {
+   "flag": "Near",
+   "q": 0.95,
+   "precision": 0.715,
+   "recall": 0.781,
+   "fires_on": 0.151
+  },
+  {
+   "flag": "Face",
+   "q": 0.95,
+   "precision": 0.608,
+   "recall": 0.729,
+   "fires_on": 0.115
+  },
+  {
+   "flag": "Eyes",
+   "q": 0.9,
+   "precision": 0.665,
+   "recall": 0.675,
+   "fires_on": 0.231
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+backbone,params_M,dim,ridge_rmse,svr_rmse,svr_spearman,secs
+mobilenetv3_large_100.ra_in1k,4.2,1280,18.717,18.523,0.404,461.0
+efficientnet_b0.ra_in1k,4.0,1280,18.533,18.362,0.415,410.0
+convnext_atto.d2_in1k,3.4,320,18.593,18.498,0.4,140.0
+vit_small_patch14_dinov2.lvd142m,21.6,384,17.835,17.607,0.488,155.0
+fastvit_mci0.apple_mclip,10.9,1024,18.332,18.331,0.427,351.0
+vit_base_patch16_clip_224.openai,85.8,768,17.779,17.759,0.472,271.0
+vit_large_patch14_clip_224.openai,303.2,1024,17.635,17.577,0.482,407.0
+mean baseline,0.0,0,20.591,,,

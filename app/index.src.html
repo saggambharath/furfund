@@ -134,13 +134,14 @@ footer{padding:30px 0 50px;color:var(--ink2);font-size:14px}
   <div class="grid2">
     <div>
       <h1>Will this photo get your pet noticed?</h1>
-      <p class="lead">Drop a pet photo. Stayless scores it against 9,912 rescue-pet photos and tells you what to fix. The photo stays on your phone.</p>
+      <p class="lead">Drop a pet photo. Stayless checks it with a model trained on 9,912 rescue-pet photos and tells you what to fix. The photo never leaves your phone.</p>
       <label class="drop" id="drop" tabindex="0">
         <input type="file" id="file" accept="image/*" class="sr">
         <div class="hint" id="dropHint"><b>Drop a photo here</b>or tap to choose one. Try one blurry and one sharp shot.</div>
       </label>
-      <p class="muted" style="margin-top:8px">No photo handy? <button class="btn ghost small" id="samplePhoto" type="button">Try a cartoon</button> (it is not a photo, so watch the coach say so)</p>
+      <p class="muted" style="margin-top:8px">No photo handy? <button class="btn ghost small" id="samplePhoto" type="button">Try a drawing</button> (the coach is trained on real photos, so a cartoon gets odd advice)</p>
     </div>
+    <div>
     <div id="coachOut" aria-live="polite">
       <div class="tag teal">
         <div class="sub">Photo check</div>
@@ -151,6 +152,8 @@ footer{padding:30px 0 50px;color:var(--ink2);font-size:14px}
         <h3>Free for every rescuer</h3>
         <p class="muted">The coach is free. Rescuers who want more can pay what they like for the Glow-Up Pack: a ready-to-post adoption story and a sponsor card for their pet. All of it goes to their shelter or to the PetFinder.my rescue fund.</p>
       </div>
+    </div>
+    <p class="muted" id="coachEngine" style="margin-top:8px"></p>
     </div>
   </div>
 </section>
@@ -228,7 +231,7 @@ footer{padding:30px 0 50px;color:var(--ink2);font-size:14px}
     </div>
     <div class="box">
       <h3>Why it costs so little</h3>
-      <p>Every model runs inside the visitor's browser from one <span id="kb"></span> file. There are no AI API bills and no GPU servers. The page itself can sit on free static hosting.</p>
+      <p>Every model runs inside the visitor's browser: the listing, sponsor and bot models from one <span id="kb"></span> file, and the full photo model from a <span id="photoMb"></span> file that loads only when someone checks a photo and then stays cached. There are no AI API bills and no GPU servers. The page itself can sit on free static hosting.</p>
       <table class="t" id="costTable"></table>
     </div>
   </div>
@@ -237,6 +240,7 @@ footer{padding:30px 0 50px;color:var(--ink2);font-size:14px}
     <p class="muted">All scores are out-of-fold: the model never saw the pets it was scored on. Adoption folds keep each rescuer's pets together.</p>
     <div class="grid2"><div><table class="t" id="adoptMetrics"></table></div><div><table class="t" id="pawMetrics"></table></div></div>
     <table class="t" id="flagMetrics" style="margin-top:14px"></table>
+    <p class="muted" style="margin-top:6px">"Tips right" is how often a tip shown on an unseen photo matches the human label. Each tip's threshold was set so it is right at least 60% of the time (blur reaches 59%).</p>
     <table class="t" id="botMetrics" style="margin-top:14px"></table>
   </div>
 </section>
@@ -349,7 +353,7 @@ const FLAG_TIPS = {
 const BAD_FLAGS = new Set(["Blur", "Occlusion", "Group", "Human", "Collage", "Info"]);
 let lastPhoto = null;
 
-function runCoach(img) {
+function coachV1(img) {
   const x = photoFeatures(img);
   const appeal = evalTrees(M.photo, x);
   const pct = pctRank(M.photo.percentiles, appeal);
@@ -361,17 +365,82 @@ function runCoach(img) {
     // "Near" is present in most photos, so its absence is the problem worth flagging.
     if (fl === "Near" && p < 0.5) tips.push({ warn: true, t: FLAG_TIPS[fl][0], d: FLAG_TIPS[fl][1], p: 1 - p });
   }
+  return { appeal, pct, tips: tips.concat(lightTips(img, x)), engine: "quick" };
+}
+function lightTips(img, x) {
+  const tips = [];
   const [br, ct, dk, bt, , cf, sh] = x;
   if (br < 0.28 || dk > 0.25) tips.push({ warn: true, t: "Too dark", d: "Shoot near a window or outdoors in shade. Avoid flash straight in the eyes." });
   if (bt > 0.2) tips.push({ warn: true, t: "Too bright in places", d: "Move out of direct sun; bright patches lose detail." });
   if (ct < 0.12) tips.push({ warn: true, t: "Looks flat", d: "Pick a background that contrasts with the fur colour." });
   if (Math.min(img.naturalWidth, img.naturalHeight) < 400) tips.push({ warn: true, t: "Small image", d: "Upload the original photo, not a screenshot or thumbnail." });
+  return tips;
+}
+
+/* ---------- photo model v2: DINOv2-small + multi-task head, run in the browser with onnxruntime-web ---------- */
+const ORT_BASE = window.STAYLESS_ORT_BASE || "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/";
+const PHOTO_MODEL_URL = window.STAYLESS_PHOTO_MODEL || "models/stayless_photo_coach.onnx";
+const GOOD_FLAGS = new Set(["Near", "Face", "Eyes"]);  // tips fire when these qualities look absent
+let photoSessP = null;
+function loadPhotoModel() {
+  if (photoSessP) return photoSessP;
+  if (!M.photo2) return (photoSessP = Promise.resolve(null));
+  photoSessP = new Promise((res, rej) => {
+    if (window.ort) return res();
+    const s = document.createElement("script"); s.src = ORT_BASE + "ort.wasm.min.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s);
+  }).then(() => {
+    ort.env.wasm.wasmPaths = ORT_BASE;
+    if (!self.crossOriginIsolated) ort.env.wasm.numThreads = 1;
+    return ort.InferenceSession.create(PHOTO_MODEL_URL, { executionProviders: ["wasm"], graphOptimizationLevel: "all" });
+  }).catch(e => { console.warn("Photo model unavailable; using the quick in-page model.", e); return null; });
+  return photoSessP;
+}
+function pixels224(img) {
+  const c = document.createElement("canvas"); c.width = c.height = 224;
+  const g = c.getContext("2d", { willReadFrequently: true }); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+  const w = img.naturalWidth, h = img.naturalHeight, s = Math.min(w, h);
+  g.drawImage(img, (w - s) / 2, (h - s) / 2, s, s, 0, 0, 224, 224);
+  const d = g.getImageData(0, 0, 224, 224).data, out = new Uint8Array(224 * 224 * 3);
+  for (let i = 0, j = 0; i < d.length; i += 4) { out[j++] = d[i]; out[j++] = d[i + 1]; out[j++] = d[i + 2]; }
+  return out;
+}
+async function coachV2(img, sess) {
+  const P = M.photo2;
+  const r = await sess.run({ image: new ort.Tensor("uint8", pixels224(img), [1, 224, 224, 3]) });
+  const appeal = r.appeal.data[0], probs = r.flags.data;
+  const used = new Set(P.flag_table.filter(f => f["used by coach"]).map(f => f.flag));
+  const tips = [];
+  P.flags.forEach((fl, i) => {
+    const thr = (P.tip_thresholds || {})[fl];
+    if (thr === undefined || !used.has(fl) || !FLAG_TIPS[fl]) return;
+    // Thresholds chosen in the notebook so each tip is right at least ~60% of the time on unseen photos.
+    const score = GOOD_FLAGS.has(fl) ? 1 - probs[i] : probs[i];
+    if (score >= thr) tips.push({ warn: true, t: FLAG_TIPS[fl][0], d: FLAG_TIPS[fl][1], p: score, fl });
+  });
+  // "Eyes not visible" adds nothing when the whole face is already flagged.
+  const tipsD = tips.some(t => t.fl === "Face") ? tips.filter(t => t.fl !== "Eyes") : tips;
+  return { appeal, pct: pctRank(P.percentiles, appeal), tips: tipsD.concat(lightTips(img, photoFeatures(img))), engine: "full", probs };
+}
+let coachRun = 0;
+async function runCoach(img) {
+  const run = ++coachRun;
+  $("#coachOut").innerHTML = `<div class="tag"><div class="sub">Photo check</div><div class="score">Checking<small>…</small></div><div id="coachWait">Looking at the photo on your device.</div></div>`;
+  let res = null;
+  if (M.photo2) {
+    const t = setTimeout(() => { const w = $("#coachWait"); if (w) w.textContent = `Loading the photo model (${M.photo2.model_mb} MB, once; it stays cached).`; }, 400);
+    const sess = await loadPhotoModel(); clearTimeout(t);
+    if (sess) { try { res = await coachV2(img, sess); } catch (e) { console.warn("Photo model failed on this image; using the quick model.", e); } }
+  }
+  if (run !== coachRun) return;  // a newer photo arrived while this one was being checked
+  if (!res) res = coachV1(img);
+  const { appeal, pct, tips } = res;
   tips.sort((a, b) => (b.p || 0) - (a.p || 0));
   if (!tips.length) tips.push({ warn: false, t: "Good to post", d: "No common photo problems found. Add 3 to 5 more photos from different angles." });
   lastPhoto = { img, pct, appeal };
+  $("#coachEngine").textContent = res.engine === "full" ? "Checked by the full photo model (DINOv2-small, on your device)." : "Checked by the quick in-page model.";
   const nFix = tips.filter(t => t.warn).length;
   $("#coachOut").innerHTML = `
-    <div class="tag ${nFix ? "pink" : ""}">
+    <div class="tag ${nFix ? "pink" : ""}" data-engine="${res.engine}">
       <div class="sub">Photo check</div>
       <div class="score">${nFix ? nFix + `<small> fix${nFix > 1 ? "es" : ""}</small>` : `Ready<small> to post</small>`}</div>
       <div>Rough appeal guide: better than ${pct}% of the rescue-pet photos the model was trained on.</div>
@@ -616,14 +685,22 @@ function renderMoney() {
   const E = M.economics, rows = E.table;
   $("#econTable").innerHTML = `<tr><th>Case</th><th class="n">To shelters</th><th class="n">Running cost</th><th class="n">Raised per $1 spent</th></tr>` +
     rows.map(r => `<tr><td>${r.index}</td><td class="n">$${r["funds to shelters / month (USD)"].toFixed(0)}</td><td class="n">$${r["running cost / month (USD)"].toFixed(2)}</td><td class="n">$${r["funds per $1 of cost"].toFixed(0)}</td></tr>`).join("");
-  $("#costTable").innerHTML = Object.entries(E.costs).map(([k, v]) => `<tr><td>${k}</td><td class="n">$${v.toFixed(2)}</td></tr>`).join("");
+  const costRows = Object.entries(E.costs);
+  if (M.photo2) costRows.splice(1, 0, [`photo model download (${M.photo2.model_mb} MB once per device; free on static CDNs, about $0.20 at $0.02/GB if 30% of users check a photo)`, 0]);
+  $("#costTable").innerHTML = costRows.map(([k, v]) => `<tr><td>${k}</td><td class="n">$${v.toFixed(2)}</td></tr>`).join("");
   $("#kb").textContent = `${Math.round(document.getElementById("models").textContent.length / 1024)} KB`;
+  $("#photoMb").textContent = M.photo2 ? `${M.photo2.model_mb} MB` : "small";
   $("#adoptMetrics").innerHTML = `<tr><th>Long-wait model</th><th class="n">AUC</th><th class="n">Brier</th></tr>` +
     M.adoption.metrics.map(m => `<tr><td>${m.model}</td><td class="n">${m["ROC AUC"].toFixed(3)}</td><td class="n">${m.Brier.toFixed(3)}</td></tr>`).join("");
+  const P2 = M.photo2, quick = M.photo.metrics.find(m => m.model.startsWith("LightGBM (photo"));
+  const pawRows = P2 ? P2.metrics.concat(quick ? [{ model: "Quick in-page model (fallback)", RMSE: quick.RMSE, Spearman: quick.Spearman }] : []) : M.photo.metrics;
   $("#pawMetrics").innerHTML = `<tr><th>Photo appeal model</th><th class="n">RMSE</th><th class="n">Rank corr.</th></tr>` +
-    M.photo.metrics.map(m => `<tr><td>${m.model}</td><td class="n">${m.RMSE.toFixed(2)}</td><td class="n">${(+m.Spearman).toFixed(3)}</td></tr>`).join("");
-  $("#flagMetrics").innerHTML = `<tr><th>Photo problem detector</th><th class="n">How common</th><th class="n">AUC</th><th>Used for tips</th></tr>` +
-    M.photo_flag_table.map(m => `<tr><td>${m.flag}</td><td class="n">${Math.round(m.prevalence * 100)}%</td><td class="n">${m["OOF AUC"].toFixed(3)}</td><td>${m["used by coach"] ? "Yes" : "No"}</td></tr>`).join("");
+    pawRows.map(m => `<tr><td>${m.model}</td><td class="n">${m.RMSE.toFixed(2)}</td><td class="n">${(+m.Spearman).toFixed(3)}</td></tr>`).join("");
+  const tipPrec = P2 ? Object.fromEntries((P2.tip_table || []).map(t => [t.flag, t.precision])) : {};
+  const flagRows = P2 ? P2.flag_table.map(f => ({ flag: f.flag, prevalence: f.prevalence, auc: f["AUC head"], prec: tipPrec[f.flag] }))
+                      : M.photo_flag_table.map(f => ({ flag: f.flag, prevalence: f.prevalence, auc: f["OOF AUC"], prec: f["used by coach"] ? "yes" : undefined }));
+  $("#flagMetrics").innerHTML = `<tr><th>Photo problem detector</th><th class="n">How common</th><th class="n">AUC</th><th class="n">Tips right</th></tr>` +
+    flagRows.map(m => `<tr><td>${m.flag}</td><td class="n">${Math.round(m.prevalence * 100)}%</td><td class="n">${m.auc.toFixed(3)}</td><td class="n">${m.prec === undefined ? "not used" : typeof m.prec === "number" ? Math.round(m.prec * 100) + "%" : m.prec}</td></tr>`).join("");
   $("#botMetrics").innerHTML = `<tr><th>Held-out test sessions</th><th class="n">Share flagged as bots</th></tr>` +
     Object.entries(M.bot.heldout).map(([k, v]) => `<tr><td>${{ human: "Real people", naive_bot: "Fixed-interval bots", jitter_bot: "Random-interval bots", mimic_bot: "Human-mimicking bots (never seen in training)" }[k] || k}</td><td class="n">${(v * 100).toFixed(1)}%</td></tr>`).join("");
 }
