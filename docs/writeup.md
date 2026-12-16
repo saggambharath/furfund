@@ -1,6 +1,6 @@
 # Stayless: shorter shelter stays, paid for by pet lovers
 
-**Live demo:** https://saggambharath.github.io/stayless/ · **Demo video:** https://youtu.be/aPA5RC2VpXI · **Code:** https://github.com/saggambharath/stayless (MIT licence) · **Notebook:** attached under Project Files
+**Live demo:** https://saggambharath.github.io/stayless/ · **Demo video:** https://youtu.be/aPA5RC2VpXI · **Code:** https://github.com/saggambharath/stayless (MIT licence) · **Notebooks:** CPU pipeline and GPU photo model, under Project Files
 
 ## The problem
 
@@ -12,7 +12,7 @@ Stayless (as in: shelter pets should stay less) is a free, browser-only toolkit 
 2. **Listing check and sponsor board.** A model predicts how likely a new listing is to wait 100+ days. High-risk pets go to the top of a sponsor board, each with one costed need that pet lovers can fund directly.
 3. **Verified cheers.** Visitors cheer pets for free. Brand sponsors pay per *verified* cheer, and a bot filter makes sure they pay only for people.
 
-All models run in the visitor's browser from one small JSON file. There is no server-side inference, no API key and no GPU.
+All models run in the visitor's browser: one 580 KB file plus a 33 MB photo model fetched once. There is no server-side inference, no API key and no GPU server.
 
 ## Who pays, and how money reaches shelters
 
@@ -40,16 +40,22 @@ Data: the two PetFinder.my starter datasets (14,993 adoption profiles; 9,912 Paw
 
 The model is well calibrated: in every risk decile, predicted and observed long-wait rates differ by 3 points or less. Among the 10% of pets it ranks riskiest, 63% really waited 100+ days, against 28% overall. AUC stays between 0.70 and 0.77 across species, age bands and photo counts. It is weakest for 4–12-month-olds (0.695) and for listings with no photos (0.631). Age, breed rarity and photo count carry most of the signal. The app also shows what-if changes ("add photos up to 5", "write an 80-word story"). Across 1,708 thin listings, adding photos and a story lowers modelled risk by 13.6 points on average. These are associations, not causal effects, and the app words them as tips.
 
-**2. Photo appeal and photo problems (Pawpularity dataset).** I compute 14 image-quality features (sharpness via Laplacian variance, centre focus, exposure clipping, colourfulness, entropy and others). The same formulas run in JavaScript on the user's device. A test on identical pixels shows the JavaScript and Python features differ by less than 1e-13.
+**2. Photo coach (Pawpularity dataset; separate GPU notebook).** My first version used 14 handcrafted image features and barely beat the mean. On a Kaggle GPU I then benchmarked seven frozen pretrained backbones on the same five folds. DINOv2-small (22M parameters) nearly matched CLIP ViT-L/14 (303M) at a size a browser can run.
 
-| Pawpularity model | RMSE | Spearman |
+| Pawpularity model (out-of-fold) | RMSE | Spearman |
 |---|---|---|
 | Mean baseline | 20.59 | 0.00 |
-| Ridge, photo features | 20.52 | 0.07 |
-| **LightGBM, photo features** | **20.49** | **0.09** |
-| LightGBM, 12 human-labelled flags | 20.58 | 0.04 |
+| v1: LightGBM, 14 handcrafted features (offline fallback) | 20.49 | 0.09 |
+| EfficientNet-B0 + SVR | 18.36 | 0.42 |
+| CLIP ViT-L/14 + SVR | 17.58 | 0.48 |
+| DINOv2-small + ridge | 17.84 | 0.47 |
+| **Shipped: DINOv2-small + kernel ridge/MLP blend** | **17.59** | **0.48** |
 
-To be candid: photo appeal is a weak target. Page views depend on much more than the photo, and even human labels barely beat the mean. So the coach does not lean on this score. It leans on **photo-problem detectors** that clear a pre-set bar of out-of-fold AUC ≥ 0.70: Collage 0.955, Info (text) 0.860, Subject Focus 0.763, Near 0.742, Blur 0.739, Human 0.723, Occlusion 0.711. Detectors below the bar (Eyes, Face, Group, Accessory) are not used. Ranking still helps: photos the model puts in its top 20% average 41.3 Pawpularity, against 35.6 for its bottom 20%. Browsers resize images differently from PIL. Re-running the features with bicubic and Lanczos resampling moves the appeal prediction by 0.7–0.95 points, well inside its 20-point error, so the app reports appeal as a percentile band rather than a precise score.
+Photos the shipped model ranks in its top 20% average 56.0 Pawpularity, against 26.7 for its bottom 20% (v1: 41.3 vs 35.6). Error analysis: predictions shrink toward the middle (photos scoring above 80 are predicted 54 on average), so the app shows appeal as a rough percentile, not a score. The kernel setting was picked from 9 on the same folds, so 17.59 is slightly optimistic.
+
+The same model detects the 12 human-labelled photo problems. AUCs: Collage 0.99, Human 0.97, Group 0.97, Near 0.96, Occlusion 0.95, Face 0.94, Info (text) 0.91, Eyes 0.88, Blur 0.84. Each tip's threshold is set out-of-fold so a shown tip is right at least 60% of the time (Blur reaches 59%), which keeps false alarms on good photos rare.
+
+Backbone and heads ship as one 33 MB ONNX file with 8-bit block-wise weights, run by onnxruntime-web. Plain int8 moved predictions by 1.8 points on average, so I compared six schemes; the shipped one moves them by 0.14. onnxruntime-web reproduces Kaggle's Python outputs to within 5e-5. Browser-style resizing shifts predictions by 0.2–0.45 points and JPEG quality 70 by 1.6. The page answers instantly with v1, upgrades when the full model has downloaded (once, then cached), and falls back to v1 if it cannot load.
 
 **3. Bot filter for paid cheers.** No labelled data exists for this product, so I simulate sessions: humans, fixed-interval bots and random-interval bots. A fourth, human-mimicking bot type is **held out of training** to estimate performance on new attackers. A logistic model on 8 behaviour features (timing variability, pointer movement, scroll depth and others) runs in the browser. Its threshold is set to block at most 1% of real people.
 
@@ -61,7 +67,7 @@ To be candid: photo appeal is a weak target. Page views depend on much more than
 
 Fewer than 5 actions are never judged. Payouts stay pending, with server-side daily caps per device and a 48-hour review before sponsors are billed. These catch what the model misses.
 
-All tree models export to flat arrays, and the browser evaluator is 10 lines long. After the bundle is compressed, the adoption model still matches LightGBM to within 1e-5. The appeal model matches to within 0.1 Pawpularity points. A JavaScript-vs-Python test gives identical outputs on the exported trees and the bot model.
+All tree models export to flat arrays with a 10-line browser evaluator; a JavaScript-vs-Python test gives identical outputs, and the compressed adoption model matches LightGBM to within 1e-5.
 
 ## Cost and funds per 1,000 monthly active users
 
@@ -77,7 +83,7 @@ The notebook runs a Monte Carlo (20,000 draws) over explicit assumption ranges:
 | Funds to shelters (USD) | 88 | 132 | 195 |
 | Running cost (USD) | 0.80 | 0.80 | 0.80 |
 
-Running cost is low because inference happens on the user's device. Static hosting and CDN fit free tiers (about 4 sessions × 0.5 MB per user). A serverless checkout and bot-scoring endpoint plus a database cost about $30/month at 50k MAU, which is $0.60 per 1,000. A small single-shelter deployment pays roughly $1–2 per month in total.
+Running cost is low because inference happens on the user's device. Static hosting and CDN fit free tiers; the photo model adds about 10 GB per 1,000 users if 30% check a photo, free on static CDNs and about $0.20 at $0.02/GB. A serverless checkout and bot-scoring endpoint plus a database cost about $30/month at 50k MAU, which is $0.60 per 1,000. A small single-shelter deployment pays roughly $1–2 per month in total.
 
 ## Limitations
 
@@ -85,12 +91,5 @@ Running cost is low because inference happens on the user's device. Static hosti
 - The adoption data is historical (Malaysia, about 2018), so risk scores need re-fitting on recent listings.
 - The bot filter was trained on simulated sessions. Real traffic logs would replace the simulator.
 - What-if tips reflect correlation in past listings, not proven causes.
-- The appeal score is weak (see above). The specific photo-problem detectors are the useful part.
-
-## Demo video (under 3 minutes)
-
-1. Check a photo with text on it, a blurry one and a clean one, and show the tips.
-2. Buy the Glow-Up Pack (sandbox) and show the story and card.
-3. Fill a listing, watch the risk and what-ifs, and send the pet to the sponsor board.
-4. Sponsor a need, cheer pets, then press "Simulate a bot" to show the filter.
-5. Open the money and metrics page.
+- Appeal predictions shrink toward the middle; the specific photo-problem tips are the useful part.
+- The 33 MB photo model is the price of free, private, on-device inference; slow connections get the quick model first.
