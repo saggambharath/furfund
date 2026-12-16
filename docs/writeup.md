@@ -1,6 +1,6 @@
 # Stayless: shorter shelter stays, paid for by pet lovers
 
-**Live demo:** https://saggambharath.github.io/furfund/ · **Demo video:** https://youtu.be/Sc1s76mUQwo · **Code:** https://github.com/saggambharath/furfund (MIT licence) · **Notebook:** attached under Project Files
+**Live demo:** https://saggambharath.github.io/furfund/ · **Demo video:** https://youtu.be/aPA5RC2VpXI · **Code:** https://github.com/saggambharath/furfund (MIT licence) · **Notebook:** attached under Project Files
 
 ## The problem
 
