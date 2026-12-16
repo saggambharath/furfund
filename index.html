@@ -421,23 +421,27 @@ async function coachV2(img, sess) {
   const tipsD = tips.some(t => t.fl === "Face") ? tips.filter(t => t.fl !== "Eyes") : tips;
   return { appeal, pct: pctRank(P.percentiles, appeal), tips: tipsD.concat(lightTips(img, photoFeatures(img))), engine: "full", probs };
 }
-let coachRun = 0;
+let coachRun = 0, photoSess = null;
 async function runCoach(img) {
   const run = ++coachRun;
-  $("#coachOut").innerHTML = `<div class="tag"><div class="sub">Photo check</div><div class="score">Checking<small>…</small></div><div id="coachWait">Looking at the photo on your device.</div></div>`;
-  let res = null;
-  if (M.photo2) {
-    const t = setTimeout(() => { const w = $("#coachWait"); if (w) w.textContent = `Loading the photo model (${M.photo2.model_mb} MB, once; it stays cached).`; }, 400);
-    const sess = await loadPhotoModel(); clearTimeout(t);
-    if (sess) { try { res = await coachV2(img, sess); } catch (e) { console.warn("Photo model failed on this image; using the quick model.", e); } }
+  if (M.photo2 && !photoSess) {
+    // Answer at once with the quick model; upgrade when the full model has downloaded.
+    renderCoach(img, coachV1(img), `Quick check for now. The full photo model (${M.photo2.model_mb} MB, downloaded once and then cached) is loading and will update this result.`);
+    const sess = await loadPhotoModel();
+    if (!sess || run !== coachRun) { if (!sess && run === coachRun) $("#coachEngine").textContent = "Checked by the quick in-page model."; return; }
+    photoSess = sess;
   }
+  let res = null;
+  if (photoSess) { try { res = await coachV2(img, photoSess); } catch (e) { console.warn("Photo model failed on this image; using the quick model.", e); } }
   if (run !== coachRun) return;  // a newer photo arrived while this one was being checked
-  if (!res) res = coachV1(img);
-  const { appeal, pct, tips } = res;
+  renderCoach(img, res || coachV1(img), res ? "Checked by the full photo model (DINOv2-small, on your device)." : "Checked by the quick in-page model.");
+}
+function renderCoach(img, res, note) {
+  const { appeal, pct } = res, tips = res.tips.slice();
   tips.sort((a, b) => (b.p || 0) - (a.p || 0));
   if (!tips.length) tips.push({ warn: false, t: "Good to post", d: "No common photo problems found. Add 3 to 5 more photos from different angles." });
   lastPhoto = { img, pct, appeal };
-  $("#coachEngine").textContent = res.engine === "full" ? "Checked by the full photo model (DINOv2-small, on your device)." : "Checked by the quick in-page model.";
+  $("#coachEngine").textContent = note;
   const nFix = tips.filter(t => t.warn).length;
   $("#coachOut").innerHTML = `
     <div class="tag ${nFix ? "pink" : ""}" data-engine="${res.engine}">
@@ -706,6 +710,8 @@ function renderMoney() {
 }
 
 fillBreeds(); $("#breedSel").value = "307"; runListing(); initBoard(); renderMoney();
+// Fetch the photo model in the background so it is usually ready before the first photo (skipped on data-saver connections).
+if (M.photo2 && !(navigator.connection && navigator.connection.saveData)) setTimeout(() => loadPhotoModel().then(s => { if (s) photoSess = s; }), 1500);
 </script>
 </body>
 </html>

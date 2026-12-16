@@ -21,11 +21,11 @@ async def main(files):
         for f in files:
             await pg.evaluate("document.querySelector('#coachOut').innerHTML = ''")
             await pg.set_input_files('#file', f)
-            await pg.wait_for_function("document.querySelector('#coachOut .tag[data-engine]') !== null", timeout=90000)
+            await pg.wait_for_function("document.querySelector('#coachOut .tag[data-engine=full]') !== null", timeout=90000)
             print(f.split('/')[-1], json.dumps(await pg.evaluate(READ)), flush=True)
         await pg.evaluate("document.querySelector('#coachOut').innerHTML = ''")
         await pg.click('#samplePhoto')
-        await pg.wait_for_function("document.querySelector('#coachOut .tag[data-engine]') !== null", timeout=90000)
+        await pg.wait_for_function("document.querySelector('#coachOut .tag[data-engine=full]') !== null", timeout=90000)
         print('cartoon', json.dumps(await pg.evaluate(READ)))
         await pg.screenshot(path='/tmp/coach_v2.png', full_page=True)
         await pg.click('[data-tab=money]'); await pg.wait_for_timeout(300)
