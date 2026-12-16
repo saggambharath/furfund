@@ -137,8 +137,8 @@ async def main():
         await cap("Every number is out-of-fold, including the weak ones. Full notebook on Kaggle; code on GitHub (MIT).")
         await W(6000)
         await cap("")
-        await pg.evaluate("h => __card(h)", "<h1>Stayless</h1><p>Live demo: saggambharath.github.io/furfund</p>"
-                          "<p>Code: github.com/saggambharath/furfund</p><p class='s'>PetFinder.my AI Fur Good hackathon on Kaggle. Payments in the demo are simulated.</p>")
+        await pg.evaluate("h => __card(h)", "<h1>Stayless</h1><p>Live demo: saggambharath.github.io/stayless</p>"
+                          "<p>Code: github.com/saggambharath/stayless</p><p class='s'>PetFinder.my AI Fur Good hackathon on Kaggle. Payments in the demo are simulated.</p>")
         await W(6000)
         await ctx.close(); await br.close()
 

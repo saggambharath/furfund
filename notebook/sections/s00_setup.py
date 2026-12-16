@@ -1,5 +1,5 @@
 # Stayless: data science behind an AI fundraising system for shelters and rescuers
-# PetFinder.my "AI Fur Good" hackathon. Runs offline on CPU in about 10 minutes.
+# PetFinder.my "AI Fur Good" hackathon. Runs offline on CPU in a few minutes.
 # Outputs: /kaggle/working/stayless_models.json (all models the live app runs in the browser)
 import os, glob, json, math, time, re, warnings
 import numpy as np, pandas as pd

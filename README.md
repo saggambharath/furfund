@@ -2,7 +2,7 @@
 
 Stayless helps animal shelters and individual rescuers raise money online. It is an entry to the PetFinder.my **AI Fur Good** hackathon on Kaggle.
 
-**Live demo:** https://saggambharath.github.io/furfund/ (payments are simulated; nothing is charged) · **Demo video:** https://youtu.be/aPA5RC2VpXI
+**Live demo:** https://saggambharath.github.io/stayless/ (payments are simulated; nothing is charged) · **Demo video:** https://youtu.be/aPA5RC2VpXI
 
 ## What it does
 
