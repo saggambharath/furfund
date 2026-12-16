@@ -1,6 +1,6 @@
 # 1) WHO NEEDS FUNDING MOST: predicting long-stay pets (not adopted within 100 days)
 # A long stay costs the rescuer months of food and vet bills, so these pets get priority
-# in FurFund's sponsor campaigns. Only fields a rescuer types into a listing form are used,
+# in Stayless's sponsor campaigns. Only fields a rescuer types into a listing form are used,
 # so the same model runs on brand-new pets in the browser.
 from sklearn.model_selection import GroupKFold
 from sklearn.linear_model import LogisticRegression

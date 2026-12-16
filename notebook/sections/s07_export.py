@@ -12,7 +12,7 @@ bundle = {
     "photo_flags": flag_exports, "photo_flag_table": flag_table.to_dict("records"),
     "bot": bot_export, "economics": econ_export,
 }
-path = os.path.join(OUT, "furfund_models.json")
+path = os.path.join(OUT, "stayless_models.json")
 with open(path, "w") as fh:
     json.dump(bundle, fh, separators=(",", ":"))
 print(f"wrote {path}: {os.path.getsize(path) / 1024:.0f} KB; total runtime {time.time() - t0:.0f}s")

@@ -1,6 +1,6 @@
-# FurFund: data science behind an AI fundraising system for shelters and rescuers
+# Stayless: data science behind an AI fundraising system for shelters and rescuers
 # PetFinder.my "AI Fur Good" hackathon. Runs offline on CPU in about 10 minutes.
-# Outputs: /kaggle/working/furfund_models.json (all models the live app runs in the browser)
+# Outputs: /kaggle/working/stayless_models.json (all models the live app runs in the browser)
 import os, glob, json, math, time, re, warnings
 import numpy as np, pandas as pd
 warnings.filterwarnings("ignore")
@@ -67,7 +67,7 @@ def calib_table(y, p, bins=10):
     return pd.DataFrame({"pred": p, "obs": y}).groupby(q, observed=True).mean().round(3)
 # 1) WHO NEEDS FUNDING MOST: predicting long-stay pets (not adopted within 100 days)
 # A long stay costs the rescuer months of food and vet bills, so these pets get priority
-# in FurFund's sponsor campaigns. Only fields a rescuer types into a listing form are used,
+# in Stayless's sponsor campaigns. Only fields a rescuer types into a listing form are used,
 # so the same model runs on brand-new pets in the browser.
 from sklearn.model_selection import GroupKFold
 from sklearn.linear_model import LogisticRegression
@@ -381,7 +381,7 @@ bundle = {
     "photo_flags": flag_exports, "photo_flag_table": flag_table.to_dict("records"),
     "bot": bot_export, "economics": econ_export,
 }
-path = os.path.join(OUT, "furfund_models.json")
+path = os.path.join(OUT, "stayless_models.json")
 with open(path, "w") as fh:
     json.dump(bundle, fh, separators=(",", ":"))
 print(f"wrote {path}: {os.path.getsize(path) / 1024:.0f} KB; total runtime {time.time() - t0:.0f}s")

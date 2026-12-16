@@ -1,4 +1,4 @@
-# FurFund: turning pet-lover moments into paid vet bills
+# Stayless: shorter shelter stays, paid for by pet lovers
 
 **Live demo:** https://saggambharath.github.io/furfund/ · **Demo video:** https://youtu.be/Sc1s76mUQwo · **Code:** https://github.com/saggambharath/furfund (MIT licence) · **Notebook:** attached under Project Files
 
@@ -6,9 +6,9 @@
 
 Rescuers in Malaysia list thousands of pets, but a generic "Donate" button rarely moves anyone. The money a rescuer needs is specific: a RM45 vaccine, a RM120 sterilisation, a month of food. The pets that cost the most are the ones nobody adopts quickly. Rescuers also have no budget for AI tools that need paid APIs.
 
-FurFund is a free, browser-only toolkit with three ways to raise money, each powered by a model trained in the attached notebook:
+Stayless (as in: shelter pets should stay less) is a free, browser-only toolkit with three ways to raise money, each powered by a model trained in the attached notebook:
 
-1. **Photo coach (free) and Glow-Up Pack (pay what you want, from RM5).** A rescuer drops in a pet photo and gets an appeal score and specific fixes ("looks blurry", "text over the photo", "pet looks far away"). The paid pack adds a ready-to-post adoption story and a 1080 px sponsor card.
+1. **Photo coach (free) and Glow-Up Pack (pay what you want, from RM5).** A rescuer drops in a pet photo and gets the specific problems to fix and a rough appeal guide ("looks blurry", "text over the photo", "pet looks far away"). The paid pack adds a ready-to-post adoption story and a 1080 px sponsor card.
 2. **Listing check and sponsor board.** A model predicts how likely a new listing is to wait 100+ days. High-risk pets go to the top of a sponsor board, each with one costed need that pet lovers can fund directly.
 3. **Verified cheers.** Visitors cheer pets for free. Brand sponsors pay per *verified* cheer, and a bot filter makes sure they pay only for people.
 
@@ -22,7 +22,7 @@ All models run in the visitor's browser from one small JSON file. There is no se
 | Pet lovers | One costed need on a specific pet | That pet's shelter or rescuer |
 | Brand sponsors (pet food, litter, clinics) | A fixed rate per verified cheer on pets they sponsor | That pet's shelter or rescuer |
 
-FurFund keeps nothing; shelters receive the money less payment fees. **Simulated in the demo:** all checkouts (sandbox; nothing is charged), brand sponsor contracts, and shelter payout accounts. **Production path:** FPX/DuitNow through a Malaysian gateway, settled to each shelter's own account. toyyibPay's non-profit plan charges RM0 per consumer FPX payment, and its standard plan RM1.
+Stayless keeps nothing; shelters receive the money less payment fees. **Simulated in the demo:** all checkouts (sandbox; nothing is charged), brand sponsor contracts, and shelter payout accounts. **Production path:** FPX/DuitNow through a Malaysian gateway, settled to each shelter's own account. toyyibPay's non-profit plan charges RM0 per consumer FPX payment, and its standard plan RM1.
 
 ## Data and models (all validated out-of-fold in the notebook)
 
@@ -81,7 +81,7 @@ Running cost is low because inference happens on the user's device. Static hosti
 
 ## Limitations
 
-- Fundraising conversion rates are assumptions taken from benchmarks, not measured on FurFund users. A pilot with one shelter is the next step.
+- Fundraising conversion rates are assumptions taken from benchmarks, not measured on Stayless users. A pilot with one shelter is the next step.
 - The adoption data is historical (Malaysia, about 2018), so risk scores need re-fitting on recent listings.
 - The bot filter was trained on simulated sessions. Real traffic logs would replace the simulator.
 - What-if tips reflect correlation in past listings, not proven causes.

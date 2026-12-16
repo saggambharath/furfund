@@ -1,4 +1,4 @@
-"""Records the FurFund demo walkthrough (1280x720) with captions and a visible cursor."""
+"""Records the Stayless demo walkthrough (1280x720) with captions and a visible cursor."""
 import asyncio, json
 from playwright.async_api import async_playwright
 
@@ -67,7 +67,7 @@ async def main():
             await pg.evaluate("s => document.querySelector(s).scrollIntoView({behavior:'smooth',block:'start'})", sel); await W(900)
 
         # Title card
-        await pg.evaluate("h => __card(h)", "<h1>FurFund</h1><p>AI fundraising for animal shelters and rescuers</p>"
+        await pg.evaluate("h => __card(h)", "<h1>Stayless</h1><p>Shorter shelter stays, funded: AI fundraising for animal shelters and rescuers</p>"
                           "<p>Photo coach &nbsp;·&nbsp; Listing check &nbsp;·&nbsp; Sponsor board &nbsp;·&nbsp; Verified cheers</p>"
                           "<p class='s'>Every model runs in the visitor's browser: no AI API bills, no GPU servers.</p>")
         await W(6500); await pg.evaluate("__card('')"); await W(700)
@@ -114,7 +114,7 @@ async def main():
         await click("#amounts button:nth-child(2)", 500); await click("#payGo", 1500)
         await cap("A pet lover funds Boss's skin treatment in two taps. The money goes to that pet's shelter.")
         await W(4000)
-        await cap("Cheering is free. Brands pay per <b>verified</b> cheer, so FurFund checks timing, scrolling and pointer movement.")
+        await cap("Cheering is free. Brands pay per <b>verified</b> cheer, so Stayless checks timing, scrolling and pointer movement.")
         for i, n in enumerate([2, 3, 1, 4, 2, 5]):
             await pg.mouse.wheel(0, 120 if i % 2 == 0 else -80); await W(700)
             await click(f".pet:nth-child({n}) [data-act=cheer]", 1100 + 300 * (i % 3))
@@ -137,7 +137,7 @@ async def main():
         await cap("Every number is out-of-fold, including the weak ones. Full notebook on Kaggle; code on GitHub (MIT).")
         await W(6000)
         await cap("")
-        await pg.evaluate("h => __card(h)", "<h1>FurFund</h1><p>Live demo: saggambharath.github.io/furfund</p>"
+        await pg.evaluate("h => __card(h)", "<h1>Stayless</h1><p>Live demo: saggambharath.github.io/furfund</p>"
                           "<p>Code: github.com/saggambharath/furfund</p><p class='s'>PetFinder.my AI Fur Good hackathon on Kaggle. Payments in the demo are simulated.</p>")
         await W(6000)
         await ctx.close(); await br.close()
