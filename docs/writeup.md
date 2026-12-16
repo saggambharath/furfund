@@ -1,6 +1,6 @@
 # Stayless: shorter shelter stays, paid for by pet lovers
 
-**Live demo:** https://saggambharath.github.io/stayless/ · **Demo video:** https://youtu.be/aPA5RC2VpXI · **Code:** https://github.com/saggambharath/stayless (MIT licence) · **Notebooks:** CPU pipeline and GPU photo model, under Project Files
+**Live demo:** https://saggambharath.github.io/stayless/ · **Demo video:** https://youtu.be/d8bAHur81WQ · **Code:** https://github.com/saggambharath/stayless (MIT licence) · **Notebooks:** CPU pipeline and GPU photo model, under Project Files
 
 ## The problem
 

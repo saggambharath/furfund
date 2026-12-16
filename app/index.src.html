@@ -436,6 +436,12 @@ async function runCoach(img) {
   if (run !== coachRun) return;  // a newer photo arrived while this one was being checked
   renderCoach(img, res || coachV1(img), res ? "Checked by the full photo model (DINOv2-small, on your device)." : "Checked by the quick in-page model.");
 }
+function appealLine(pct, nFix) {
+  // Pawpularity comes from page views, which depend on the pet as much as the photo, so the guide is framed as advice.
+  if (pct >= 50) return `Rough appeal guide: photos like this drew more views than ${pct}% of the 9,912 rescue-pet photos the model learned from.`;
+  return `Rough appeal guide: photos like this drew more views than only ${pct}% of the 9,912 rescue-pet photos the model learned from.` +
+    (nFix ? "" : " Nothing to fix in the photo itself, so lean on a strong story and the sponsor board.");
+}
 function renderCoach(img, res, note) {
   const { appeal, pct } = res, tips = res.tips.slice();
   tips.sort((a, b) => (b.p || 0) - (a.p || 0));
@@ -447,7 +453,7 @@ function renderCoach(img, res, note) {
     <div class="tag ${nFix ? "pink" : ""}" data-engine="${res.engine}">
       <div class="sub">Photo check</div>
       <div class="score">${nFix ? nFix + `<small> fix${nFix > 1 ? "es" : ""}</small>` : `Ready<small> to post</small>`}</div>
-      <div>Rough appeal guide: better than ${pct}% of the rescue-pet photos the model was trained on.</div>
+      <div>${appealLine(pct, nFix)}</div>
     </div>
     <ul class="tips">${tips.slice(0, 4).map(t => `<li class="${t.warn ? "warn" : ""}"><b>${t.t}</b>${t.d}</li>`).join("")}</ul>
     <div class="box" style="margin-top:14px">
