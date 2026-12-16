@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FurFund</title>
+<meta name="claude:search" content="FurFund is an AI fundraising toolkit for animal shelters and pet rescuers. A rescuer drops in a pet photo for a coaching score, checks how long a listing may wait for adoption, and puts pets on a sponsor board where visitors fund costed needs or cheer, with a bot filter. Bright yellow adoption-tag style with teal accents and cartoon pets; payments are simulated.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1F2A44; --ink2:#4A5573; --sky:#EAF4F4; --paper:#ffffff; --teal:#1A8C8C; --teal-d:#126A6A;
+  --sun:#FFC93C; --sun-l:#FFF3CF; --pink:#FF7A8A; --pink-l:#FFE3E7; --line:#CFE2E2; --ok:#2E8B57;
+  --r-s:8px; --r-m:14px; --r-l:22px;
+  --f-head:"Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  --f-body:"Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--sky);color:var(--ink);font:16px/1.55 var(--f-body)}
+h1,h2,h3{font-family:var(--f-head);line-height:1.15;margin:0 0 .4em;font-weight:600}
+h1{font-size:clamp(30px,6vw,46px);font-weight:700;letter-spacing:-.01em}
+h2{font-size:26px} h3{font-size:19px}
+p{margin:0 0 .8em;max-width:68ch}
+a{color:var(--teal-d)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 18px}
+header.top{display:flex;align-items:center;gap:12px;padding:16px 0}
+.logo{font-family:var(--f-head);font-weight:700;font-size:24px;display:flex;align-items:center;gap:8px}
+.logo svg{width:34px;height:34px}
+.top .sandbox{margin-left:auto;font-size:13px;background:var(--sun-l);border:1px solid var(--sun);padding:4px 10px;border-radius:999px}
+nav.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 14px;scrollbar-width:none}
+nav.tabs button{border:0;background:transparent;padding:9px 14px;border-radius:999px;font-weight:800;color:var(--ink2);cursor:pointer;white-space:nowrap}
+nav.tabs button[aria-selected=true]{background:var(--ink);color:#fff}
+section.panel{display:none;padding-bottom:60px}
+section.panel.on{display:block}
+.lead{font-size:18px;color:var(--ink2)}
+.grid2{display:grid;grid-template-columns:1.1fr .9fr;gap:26px;align-items:start}
+@media (max-width:820px){.grid2{grid-template-columns:1fr}}
+.drop{position:relative;border:3px dashed var(--teal);border-radius:var(--r-l);background:var(--paper);min-height:320px;display:grid;place-items:center;text-align:center;padding:22px;cursor:pointer;overflow:hidden}
+.drop.drag{background:#F3FBFB;border-style:solid}
+.drop img{max-width:100%;max-height:420px;border-radius:var(--r-m);display:block}
+.drop .hint{max-width:30ch}
+.drop .hint b{font-family:var(--f-head);font-size:22px;display:block;margin-bottom:6px}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:12px 20px;font-weight:800;cursor:pointer;background:var(--teal);color:#fff;text-decoration:none}
+.btn:hover{background:var(--teal-d)}
+.btn.sun{background:var(--sun);color:var(--ink)}
+.btn.sun:hover{background:#F2B71E}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+.btn.small{padding:8px 14px;font-size:14px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+/* the adoption tag: the one memorable element */
+.tag{position:relative;background:var(--sun);border-radius:18px 18px 18px 18px;padding:26px 24px 22px 64px;box-shadow:0 2px 0 var(--ink);border:2px solid var(--ink);clip-path:polygon(34px 0,100% 0,100% 100%,34px 100%,0 50%)}
+.tag::before{content:"";position:absolute;left:22px;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:var(--sky);border:2px solid var(--ink)}
+.tag .score{font-family:var(--f-head);font-size:64px;font-weight:700;line-height:1}
+.tag .score small{font-size:22px;font-weight:600}
+.tag .sub{font-weight:800}
+.tag.teal{background:#BFE6E3}
+.tag.pink{background:var(--pink-l)}
+.tips{list-style:none;padding:0;margin:16px 0 0}
+.tips li{background:var(--paper);border:1px solid var(--line);border-left:6px solid var(--teal);border-radius:var(--r-s);padding:10px 12px;margin-bottom:8px}
+.tips li.warn{border-left-color:var(--pink)}
+.tips li b{display:block}
+.box{background:var(--paper);border:1px solid var(--line);border-radius:var(--r-m);padding:18px}
+.muted{color:var(--ink2);font-size:14px}
+form.listing{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+form.listing label{display:flex;flex-direction:column;font-weight:800;font-size:14px;gap:4px}
+form.listing .full{grid-column:1/-1}
+form.listing input,form.listing select,form.listing textarea{border:2px solid var(--line);border-radius:var(--r-s);padding:9px 10px;background:#fff;font-weight:400}
+form.listing textarea{min-height:110px;resize:vertical}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg label{flex-direction:row!important;align-items:center;gap:6px;font-weight:600!important;background:#fff;border:2px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer}
+.seg input{accent-color:var(--teal)}
+.meter{height:14px;background:#E6EEEE;border-radius:999px;overflow:hidden;border:2px solid var(--ink)}
+.meter i{display:block;height:100%;background:var(--pink);transition:width .4s}
+.whatif{margin-top:14px}
+.whatif .row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.whatif .row b{font-family:var(--f-head);font-size:18px}
+.down{color:var(--ok)} .up{color:#C0392B}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.pet{background:var(--paper);border:2px solid var(--ink);border-radius:var(--r-l);overflow:hidden;display:flex;flex-direction:column}
+.pet .art{height:150px;display:grid;place-items:center}
+.pet .body{padding:14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.pet .need{background:var(--sun-l);border-radius:var(--r-s);padding:8px 10px;font-size:14px}
+.pet .bar{height:9px;background:#EDF2F2;border-radius:999px;overflow:hidden}
+.pet .bar i{display:block;height:100%;background:var(--teal)}
+.pet .acts{display:flex;gap:8px;margin-top:auto;flex-wrap:wrap}
+.chip{display:inline-block;font-size:13px;font-weight:800;border-radius:999px;padding:3px 10px;background:var(--pink-l);color:#9B2335}
+.chip.low{background:#DFF2E8;color:var(--ok)}
+.shield{display:flex;gap:14px;align-items:center}
+.shield .dot{width:16px;height:16px;border-radius:50%;background:var(--ok);flex:none}
+.shield.bad .dot{background:var(--pink)}
+table.t{border-collapse:collapse;width:100%;font-size:15px}
+table.t th,table.t td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+table.t th{font-family:var(--f-head);font-weight:600}
+table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums}
+dialog{border:2px solid var(--ink);border-radius:var(--r-l);padding:22px;max-width:460px;width:calc(100% - 30px)}
+dialog::backdrop{background:rgba(31,42,68,.45)}
+.amounts{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.amounts button{border:2px solid var(--ink);background:#fff;border-radius:999px;padding:8px 14px;font-weight:800;cursor:pointer}
+.amounts button[aria-pressed=true]{background:var(--ink);color:#fff}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.flow div{background:var(--paper);border:2px solid var(--ink);border-radius:var(--r-m);padding:12px;font-size:14px}
+.flow div b{font-family:var(--f-head);font-size:17px;display:block}
+@media (max-width:720px){.flow{grid-template-columns:1fr 1fr}}
+canvas#card{max-width:100%;border-radius:var(--r-m);border:2px solid var(--ink)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-weight:800;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+footer{padding:30px 0 50px;color:var(--ink2);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div class="logo" aria-label="FurFund">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 8h22l8 12-8 12H6z" fill="#FFC93C" stroke="#1F2A44" stroke-width="2.5" stroke-linejoin="round"/><circle cx="12" cy="20" r="3" fill="#EAF4F4" stroke="#1F2A44" stroke-width="2"/><circle cx="22" cy="16" r="2" fill="#1F2A44"/><circle cx="26" cy="20" r="2" fill="#1F2A44"/><circle cx="22" cy="24" r="2" fill="#1F2A44"/></svg>
+    FurFund
+  </div>
+  <span class="sandbox">Demo: payments are simulated</span>
+</header>
+<nav class="tabs" role="tablist" aria-label="FurFund tools">
+  <button role="tab" aria-selected="true" data-tab="coach">Photo coach</button>
+  <button role="tab" aria-selected="false" data-tab="listing">Listing check</button>
+  <button role="tab" aria-selected="false" data-tab="board">Sponsor board</button>
+  <button role="tab" aria-selected="false" data-tab="money">Where the money goes</button>
+</nav>
+
+<!-- PHOTO COACH -->
+<section class="panel on" id="coach" role="tabpanel">
+  <div class="grid2">
+    <div>
+      <h1>Will this photo get your pet noticed?</h1>
+      <p class="lead">Drop a pet photo. FurFund scores it against 9,912 rescue-pet photos and tells you what to fix. The photo stays on your phone.</p>
+      <label class="drop" id="drop" tabindex="0">
+        <input type="file" id="file" accept="image/*" class="sr">
+        <div class="hint" id="dropHint"><b>Drop a photo here</b>or tap to choose one. Try one blurry and one sharp shot.</div>
+      </label>
+      <p class="muted" style="margin-top:8px">No photo handy? <button class="btn ghost small" id="samplePhoto" type="button">Try a cartoon</button> (it is not a photo, so watch the coach say so)</p>
+    </div>
+    <div id="coachOut" aria-live="polite">
+      <div class="tag teal">
+        <div class="sub">Photo appeal</div>
+        <div class="score">–</div>
+        <div>Your score appears here.</div>
+      </div>
+      <div class="box" style="margin-top:18px">
+        <h3>Free for every rescuer</h3>
+        <p class="muted">The coach is free. Rescuers who want more can pay what they like for the Glow-Up Pack: a ready-to-post adoption story and a sponsor card for their pet. All of it goes to their shelter or to the PetFinder.my rescue fund.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LISTING CHECK -->
+<section class="panel" id="listing" role="tabpanel">
+  <h1>How long will this pet wait for a home?</h1>
+  <p class="lead">Fill in the listing as you would on an adoption site. The model learned from 14,993 past listings which pets wait more than 100 days. Pets at high risk go to the top of the sponsor board, because every extra month costs food and vet bills.</p>
+  <div class="grid2">
+    <form class="listing" id="lform">
+      <label>Pet name<input name="name" value="Sambal"></label>
+      <div><span style="font-weight:800;font-size:14px">Type</span>
+        <div class="seg"><label><input type="radio" name="type" value="1" checked>Dog</label><label><input type="radio" name="type" value="2">Cat</label></div></div>
+      <label>Age in months<input name="age" type="number" min="0" max="240" value="30"></label>
+      <label>Breed<select name="breed" id="breedSel"></select></label>
+      <label>Gender<select name="gender"><option value="1">Male</option><option value="2" selected>Female</option><option value="3">Mixed group</option></select></label>
+      <label>Main colour<select name="color1"><option value="1">Black</option><option value="2" selected>Brown</option><option value="3">Golden</option><option value="4">Yellow</option><option value="5">Cream</option><option value="6">Gray</option><option value="7">White</option></select></label>
+      <label>Number of colours<select name="ncolors"><option>1</option><option selected>2</option><option>3</option></select></label>
+      <label>Size when grown<select name="size"><option value="1">Small</option><option value="2" selected>Medium</option><option value="3">Large</option><option value="4">Extra large</option></select></label>
+      <label>Fur length<select name="fur"><option value="1" selected>Short</option><option value="2">Medium</option><option value="3">Long</option></select></label>
+      <label>Vaccinated<select name="vacc"><option value="1">Yes</option><option value="2" selected>No</option><option value="3">Not sure</option></select></label>
+      <label>Dewormed<select name="dew"><option value="1" selected>Yes</option><option value="2">No</option><option value="3">Not sure</option></select></label>
+      <label>Sterilised<select name="ster"><option value="1">Yes</option><option value="2" selected>No</option><option value="3">Not sure</option></select></label>
+      <label>Health<select name="health"><option value="1" selected>Healthy</option><option value="2">Minor injury</option><option value="3">Serious injury</option></select></label>
+      <label>Pets in this listing<input name="qty" type="number" min="1" max="20" value="1"></label>
+      <label>Adoption fee (RM)<input name="fee" type="number" min="0" max="3000" value="0"></label>
+      <label>Photos<input name="photos" type="number" min="0" max="30" value="1"></label>
+      <label>Videos<input name="videos" type="number" min="0" max="8" value="0"></label>
+      <label class="full">Description<textarea name="desc">Friendly girl found near the market.</textarea></label>
+    </form>
+    <div aria-live="polite">
+      <div class="tag pink" id="riskTag">
+        <div class="sub">Chance of waiting 100+ days</div>
+        <div class="score" id="riskScore">–</div>
+        <div id="riskText"></div>
+      </div>
+      <div class="box whatif">
+        <h3>What would change the odds</h3>
+        <div id="whatif"></div>
+        <p class="muted" style="margin-top:10px">These are patterns in past listings, not guarantees. Pets with more photos and a fuller story were adopted sooner on average.</p>
+      </div>
+      <p style="margin-top:14px"><button class="btn sun" id="toBoard" type="button">Put this pet on the sponsor board</button></p>
+    </div>
+  </div>
+</section>
+
+<!-- SPONSOR BOARD -->
+<section class="panel" id="board" role="tabpanel">
+  <h1>Sponsor a real need, not a vague cause</h1>
+  <p class="lead">Each card is a pet with one costed need. Pets most likely to wait longest are listed first. Cheer a pet for free: when a sponsor brand is attached, every verified cheer pays the shelter.</p>
+  <div class="box shield" id="shield" style="margin:12px 0 18px">
+    <span class="dot"></span>
+    <div><b id="shieldTitle">Your cheers count as real</b><div class="muted" id="shieldText">FurFund checks how cheers happen (timing, scrolling, pointer movement) so that sponsors pay only for people, not bots.</div></div>
+    <button class="btn ghost small" id="botDemo" type="button" style="margin-left:auto">Simulate a bot</button>
+  </div>
+  <div class="board" id="boardGrid"></div>
+  <p class="muted" style="margin-top:12px">Demo pets are invented. FurFund never reads live PetFinder.my listings; shelters add their own pets.</p>
+</section>
+
+<!-- MONEY -->
+<section class="panel" id="money" role="tabpanel">
+  <h1>Where the money goes</h1>
+  <p class="lead">Three ways in, one way out: straight to the shelter or rescuer who listed the pet.</p>
+  <div class="flow">
+    <div><b>Rescuers</b>pay what they like for the Glow-Up Pack (from RM5).</div>
+    <div><b>Pet lovers</b>sponsor one costed need, like a vaccine or a week of food.</div>
+    <div><b>Brands</b>pay a set amount for every verified cheer on their sponsored pets.</div>
+    <div><b>Shelters</b>receive the money, less only payment fees. FurFund keeps nothing.</div>
+  </div>
+  <div class="grid2" style="margin-top:18px">
+    <div class="box">
+      <h3>Per 1,000 monthly users</h3>
+      <table class="t" id="econTable"></table>
+      <p class="muted" style="margin-top:10px">Simulated with 20,000 draws over the stated assumptions. P10 is the cautious case.</p>
+    </div>
+    <div class="box">
+      <h3>Why it costs so little</h3>
+      <p>Every model runs inside the visitor's browser from one <span id="kb"></span> file. There are no AI API bills and no GPU servers. The page itself can sit on free static hosting.</p>
+      <table class="t" id="costTable"></table>
+    </div>
+  </div>
+  <div class="box" style="margin-top:18px">
+    <h3>How well the models work</h3>
+    <p class="muted">All scores are out-of-fold: the model never saw the pets it was scored on. Adoption folds keep each rescuer's pets together.</p>
+    <div class="grid2"><div><table class="t" id="adoptMetrics"></table></div><div><table class="t" id="pawMetrics"></table></div></div>
+    <table class="t" id="flagMetrics" style="margin-top:14px"></table>
+    <table class="t" id="botMetrics" style="margin-top:14px"></table>
+  </div>
+</section>
+
+<footer>FurFund is an entry to the PetFinder.my AI Fur Good hackathon on Kaggle. Code: MIT licence. Payments on this demo are simulated and nothing is charged.</footer>
+</div>
+
+<!-- checkout -->
+<dialog id="pay">
+  <h2 id="payTitle">Glow-Up Pack</h2>
+  <p id="payText" class="muted"></p>
+  <div class="amounts" id="amounts"></div>
+  <label style="display:block;font-weight:800;font-size:14px">Or enter an amount (RM)<input id="payOther" type="number" min="1" style="display:block;border:2px solid var(--line);border-radius:8px;padding:8px;margin-top:4px;width:140px"></label>
+  <p class="muted" style="margin-top:10px">Sandbox checkout. In production this opens FPX/DuitNow or card payment, settled to the shelter's own account.</p>
+  <div style="display:flex;gap:10px;margin-top:14px"><button class="btn" id="payGo" type="button">Pay (simulated)</button><button class="btn ghost" id="payCancel" type="button">Cancel</button></div>
+</dialog>
+<dialog id="glow">
+  <h2>Your Glow-Up Pack</h2>
+  <p class="muted">Copy the story into your listing. Download the card and share it.</p>
+  <textarea id="story" style="width:100%;min-height:150px;border:2px solid var(--line);border-radius:8px;padding:10px"></textarea>
+  <canvas id="card" width="1080" height="1080" hidden></canvas><img id="cardImg" alt="Sponsor card for your pet" style="width:100%;margin-top:10px;border:2px solid var(--ink);border-radius:var(--r-m)"><p class="muted" style="margin:6px 0 0">Long-press or right-click the card to save it.</p>
+  <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap"><button class="btn" id="copyStory" type="button">Copy story</button><button class="btn ghost" id="glowClose" type="button">Close</button></div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script id="models" type="application/json">/*MODELS_JSON*/</script>
+<script>
+"use strict";
+const M = JSON.parse(document.getElementById("models").textContent);
+const $ = s => document.querySelector(s);
+const toast = msg => { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2400); };
+
+/* ---------- model evaluation (mirror of eval_export in the notebook) ---------- */
+function evalTrees(model, x) {
+  let s = 0;
+  for (const tr of model.trees) {
+    let i = 0;
+    while (tr.f[i] >= 0) i = x[tr.f[i]] <= tr.t[i] ? tr.l[i] : tr.r[i];
+    s += tr.v[i];
+  }
+  return s;
+}
+const sigmoid = z => 1 / (1 + Math.exp(-z));
+const pctRank = (arr, v) => { let k = 0; while (k < arr.length && arr[k] <= v) k++; return Math.max(1, Math.min(99, Math.round(100 * k / arr.length))); };
+
+/* ---------- tabs ---------- */
+document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
+function showTab(id) {
+  document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === id));
+  document.querySelectorAll("section.panel").forEach(p => p.classList.toggle("on", p.id === id));
+  if (id === "board") board.opened = performance.now();
+}
+
+/* ---------- photo features (same formulas as photo_features_from_rgb) ---------- */
+function photoFeatures(img) {
+  const W = img.naturalWidth, H = img.naturalHeight, s = 256 / Math.max(W, H);
+  const w = Math.max(8, Math.round(W * s)), h = Math.max(8, Math.round(H * s));
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "medium";
+  ctx.drawImage(img, 0, 0, w, h);
+  return featuresFromPixels(ctx.getImageData(0, 0, w, h).data, w, h, W, H);
+}
+function featuresFromPixels(d, w, h, W, H) {
+  const n = w * h;
+  const g = new Float64Array(n);
+  let sumG = 0, sumG2 = 0, dark = 0, bright = 0, sat = 0, rgS = 0, rgS2 = 0, ybS = 0, ybS2 = 0, warm = 0;
+  const hist = new Float64Array(32);
+  for (let i = 0; i < n; i++) {
+    const R = d[4 * i] / 255, G = d[4 * i + 1] / 255, B = d[4 * i + 2] / 255;
+    const y = 0.299 * R + 0.587 * G + 0.114 * B; g[i] = y;
+    sumG += y; sumG2 += y * y; if (y < 0.08) dark++; if (y > 0.92) bright++;
+    const mx = Math.max(R, G, B), mn = Math.min(R, G, B); sat += (mx - mn) / (mx + 1e-6);
+    const rg = R - G, yb = 0.5 * (R + G) - B; rgS += rg; rgS2 += rg * rg; ybS += yb; ybS2 += yb * yb;
+    warm += R - B; hist[Math.min(31, Math.floor(y * 32))]++;
+  }
+  const mean = sumG / n, std = Math.sqrt(Math.max(0, sumG2 / n - mean * mean));
+  const rgM = rgS / n, ybM = ybS / n;
+  const rgSd = Math.sqrt(Math.max(0, rgS2 / n - rgM * rgM)), ybSd = Math.sqrt(Math.max(0, ybS2 / n - ybM * ybM));
+  const colorful = Math.sqrt(rgSd * rgSd + ybSd * ybSd) + 0.3 * Math.sqrt(rgM * rgM + ybM * ybM);
+  const lh = h - 2, lw = w - 2, cy0 = Math.floor(lh / 4), cy1 = lh - Math.floor(lh / 4), cx0 = Math.floor(lw / 4), cx1 = lw - Math.floor(lw / 4);
+  let lS = 0, lS2 = 0, cS = 0, cS2 = 0, cN = 0, edges = 0, gcC = 0, gcB = 0, nC = 0, nB = 0;
+  for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) {
+    const yy = y + 1, xx = x + 1, k = yy * w + xx;
+    const L = g[k - 1] + g[k + 1] + g[k - w] + g[k + w] - 4 * g[k];
+    lS += L; lS2 += L * L; if (Math.abs(L) > 0.1) edges++;
+    const inC = y >= cy0 && y < cy1 && x >= cx0 && x < cx1;
+    if (inC) { cS += L; cS2 += L * L; cN++; gcC += g[k]; nC++; } else { gcB += g[k]; nB++; }
+  }
+  const ln = lh * lw, lM = lS / ln, varAll = lS2 / ln - lM * lM + 1e-8;
+  const cM = cS / cN, cVar = cS2 / cN - cM * cM;
+  let ent = 0; for (const c2 of hist) { if (c2 > 0) { const p = c2 / n; ent -= p * Math.log2(p); } }
+  return [mean, std, dark / n, bright / n, sat / n, colorful, Math.log10(varAll), cVar / varAll, edges / ln, ent,
+          gcC / nC - gcB / Math.max(1, nB), W / H, Math.log10(Math.min(W, H)), warm / n];
+}
+
+const FLAG_TIPS = {
+  "Blur": ["Looks blurry", "Hold the phone still, tap the pet's eyes to focus, and shoot in daylight."],
+  "Near": ["Pet looks far away", "Move closer so the pet fills most of the frame."],
+  "Occlusion": ["Something blocks the view", "Clear cage bars, leads or hands out of the shot."],
+  "Group": ["Several animals in one shot", "Give each pet one photo of its own as the lead image."],
+  "Human": ["A person takes up the frame", "Keep people out, or only hands, so the pet is the star."],
+  "Collage": ["Looks like a collage", "Use one clear photo first; collages read poorly on small screens."],
+  "Info": ["Text over the photo", "Put phone numbers and details in the description, not on the image."],
+  "Face": ["Face is hard to see", "Get down to the pet's eye level so its face is clearly visible."],
+  "Eyes": ["Eyes not visible", "A photo where the eyes are visible feels more personal."],
+  "Subject Focus": ["Pet is not the clear subject", "Use a plain background and centre the pet."],
+};
+const BAD_FLAGS = new Set(["Blur", "Occlusion", "Group", "Human", "Collage", "Info"]);
+let lastPhoto = null;
+
+function runCoach(img) {
+  const x = photoFeatures(img);
+  const appeal = evalTrees(M.photo, x);
+  const pct = pctRank(M.photo.percentiles, appeal);
+  const tips = [];
+  for (const [fl, mdl] of Object.entries(M.photo_flags || {})) {
+    const p = sigmoid(evalTrees(mdl, x));
+    // "bad" flags (blur, occlusion...): warn when the detector is more confident than for 90% of clean photos.
+    if (BAD_FLAGS.has(fl) && p >= mdl.threshold) tips.push({ warn: true, t: FLAG_TIPS[fl][0], d: FLAG_TIPS[fl][1], p });
+    // "Near" is present in most photos, so its absence is the problem worth flagging.
+    if (fl === "Near" && p < 0.5) tips.push({ warn: true, t: FLAG_TIPS[fl][0], d: FLAG_TIPS[fl][1], p: 1 - p });
+  }
+  const [br, ct, dk, bt, , cf, sh] = x;
+  if (br < 0.28 || dk > 0.25) tips.push({ warn: true, t: "Too dark", d: "Shoot near a window or outdoors in shade. Avoid flash straight in the eyes." });
+  if (bt > 0.2) tips.push({ warn: true, t: "Too bright in places", d: "Move out of direct sun; bright patches lose detail." });
+  if (ct < 0.12) tips.push({ warn: true, t: "Looks flat", d: "Pick a background that contrasts with the fur colour." });
+  if (Math.min(img.naturalWidth, img.naturalHeight) < 400) tips.push({ warn: true, t: "Small image", d: "Upload the original photo, not a screenshot or thumbnail." });
+  tips.sort((a, b) => (b.p || 0) - (a.p || 0));
+  if (!tips.length) tips.push({ warn: false, t: "Good to post", d: "No common photo problems found. Add 3 to 5 more photos from different angles." });
+  lastPhoto = { img, pct, appeal };
+  $("#coachOut").innerHTML = `
+    <div class="tag">
+      <div class="sub">Photo appeal</div>
+      <div class="score">${pct}<small>th</small></div>
+      <div>Better than ${pct}% of the rescue-pet photos the model was trained on.</div>
+    </div>
+    <ul class="tips">${tips.slice(0, 4).map(t => `<li class="${t.warn ? "warn" : ""}"><b>${t.t}</b>${t.d}</li>`).join("")}</ul>
+    <div class="box" style="margin-top:14px">
+      <h3>Glow-Up Pack</h3>
+      <p class="muted">A ready-to-post adoption story and a 1080 px sponsor card with this photo. Pay what you like from RM5; it all goes to the shelter.</p>
+      <button class="btn sun" id="buyGlow" type="button">Get the Glow-Up Pack</button>
+    </div>`;
+  $("#buyGlow").onclick = () => openPay("glow");
+}
+function loadFile(f) {
+  if (!f || !f.type.startsWith("image/")) { toast("Choose an image file (JPG, PNG or HEIC converted to JPG)."); return; }
+  const url = URL.createObjectURL(f), img = new Image();
+  img.onload = () => { showPhoto(img); runCoach(img); };
+  img.onerror = () => toast("This image could not be read. Try a JPG or PNG.");
+  img.src = url;
+}
+function showPhoto(img) { const dz = $("#drop"); dz.querySelector(".hint")?.remove(); dz.querySelector("img")?.remove(); const c = img.cloneNode(); c.alt = "Your pet photo"; dz.appendChild(c); }
+const drop = $("#drop");
+$("#file").addEventListener("change", e => loadFile(e.target.files[0]));
+drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#file").click(); } });
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("drag"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("drag"); }));
+drop.addEventListener("drop", e => loadFile(e.dataTransfer.files[0]));
+$("#samplePhoto").onclick = () => {
+  const c = document.createElement("canvas"); c.width = 900; c.height = 900; const x = c.getContext("2d");
+  const gr = x.createLinearGradient(0, 0, 0, 900); gr.addColorStop(0, "#9ED2CF"); gr.addColorStop(1, "#E9D8B4"); x.fillStyle = gr; x.fillRect(0, 0, 900, 900);
+  drawCritter(x, 450, 480, 1.9, "#C98A4B");
+  const img = new Image(); img.onload = () => { showPhoto(img); runCoach(img); }; img.src = c.toDataURL("image/jpeg", 0.92);
+};
+
+/* ---------- listing check ---------- */
+const BR = M.breeds; // [id, type, name, share]
+function fillBreeds() {
+  const t = +new FormData($("#lform")).get("type");
+  const sel = $("#breedSel"), keep = sel.value;
+  sel.innerHTML = BR.filter(b => b[1] === t).map(b => `<option value="${b[0]}">${b[2]}</option>`).join("");
+  if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
+}
+function listingVector(fd) {
+  const type = +fd.get("type"), breed = +fd.get("breed");
+  const b = BR.find(r => r[0] === breed && r[1] === type);
+  const desc = (fd.get("desc") || "").toString();
+  const name = (fd.get("name") || "").toString().toLowerCase();
+  const words = desc.trim() ? desc.trim().split(/\s+/).length : 0;
+  return [type === 2 ? 1 : 0, Math.min(120, Math.max(0, +fd.get("age"))), breed === 307 ? 1 : 0, b ? b[3] : 0,
+    +fd.get("gender"), +fd.get("ncolors"), +fd.get("color1"), +fd.get("size"), +fd.get("fur"), +fd.get("vacc"),
+    +fd.get("dew"), +fd.get("ster"), +fd.get("health"), Math.min(20, Math.max(1, +fd.get("qty"))),
+    Math.min(3000, Math.max(0, +fd.get("fee"))), Math.min(30, Math.max(0, +fd.get("photos"))), Math.min(8, Math.max(0, +fd.get("videos"))),
+    Math.min(6000, desc.length), Math.min(1000, words), /^\s*$|no name|unnamed|not named|nameless/.test(name) ? 0 : 1];
+}
+const riskOf = v => sigmoid(evalTrees(M.adoption, v));
+const FI = Object.fromEntries(M.adoption.features.map((f, i) => [f, i]));
+function runListing() {
+  const v = listingVector(new FormData($("#lform")));
+  const p = riskOf(v), base = M.adoption.base_rate;
+  $("#riskScore").innerHTML = `${Math.round(p * 100)}<small>%</small>`;
+  const rel = p / base;
+  $("#riskText").textContent = rel > 1.25 ? `Higher than the typical listing (${Math.round(base * 100)}%). Worth a sponsor push.` :
+    rel < 0.8 ? `Lower than the typical listing (${Math.round(base * 100)}%).` : `About the same as the typical listing (${Math.round(base * 100)}%).`;
+  const changes = [
+    ["Add photos up to 5", v2 => { v2[FI.photos] = Math.max(v2[FI.photos], 5); }, v[FI.photos] < 5],
+    ["Write an 80-word story", v2 => { v2[FI.desc_words] = Math.max(v2[FI.desc_words], 80); v2[FI.desc_chars] = Math.max(v2[FI.desc_chars], 450); }, v[FI.desc_words] < 80],
+    ["Add a short video", v2 => { v2[FI.videos] = Math.max(1, v2[FI.videos]); }, v[FI.videos] < 1],
+  ].filter(c => c[2]).map(([label, f]) => { const v2 = v.slice(); f(v2); return [label, riskOf(v2) - p]; })
+   .filter(c => c[1] <= -0.005).sort((a, b) => a[1] - b[1]);
+  $("#whatif").innerHTML = changes.length ? changes.map(([l, d]) =>
+    `<div class="row"><span>${l}</span><b class="${d < 0 ? "down" : "up"}">${d < 0 ? "−" : "+"}${Math.abs(Math.round(d * 100))} pts</b></div>`).join("")
+    : `<p class="muted">More photos, a video or a longer story would not change the odds much for this pet. A sponsor push is the better lever.</p>`;
+  return { v, p };
+}
+$("#lform").addEventListener("input", e => { if (e.target.name === "type") fillBreeds(); runListing(); });
+$("#toBoard").onclick = () => {
+  const fd = new FormData($("#lform")); const { p } = runListing();
+  const t = +fd.get("type");
+  board.pets.unshift({ id: "u" + Date.now(), name: fd.get("name") || "New pet", type: t, age: +fd.get("age"), risk: p,
+    need: fd.get("vacc") !== "1" ? ["Vaccines", 45] : fd.get("ster") !== "1" ? ["Sterilisation", 120] : ["Two weeks of food", 60],
+    raised: 0, color: t === 2 ? "#8E8E8E" : "#C98A4B", sponsor: null, cheers: 0 });
+  renderBoard(); showTab("board"); toast(`${fd.get("name") || "Your pet"} is on the sponsor board.`);
+};
+
+/* ---------- sponsor board + bot shield ---------- */
+const board = { opened: performance.now(), events: [], moves: 0, scroll: 0, pets: [], pending: 0 };
+const MIN_EVIDENCE = 5;
+const ageTxt = a => a < 24 ? `${a} month${a === 1 ? "" : "s"}` : `${Math.round(a / 12)} years`;
+const DEMO = [
+  ["Kopi", 1, 30, 0, 1, 2, 1, 2, 1, 1, 2, 2, 1, 1, 0, 1, 0, 40, 7, ["Vaccines", 45], "#C98A4B", "Pawfect Kibble"],
+  ["Mochi", 2, 2, 0, 1, 2, 2, 7, 1, 1, 2, 2, 1, 1, 0, 4, 0, 240, 45, ["Sterilisation", 120], "#F2F2F2", null],
+  ["Boss", 1, 84, 0, 1, 1, 1, 1, 3, 1, 1, 1, 2, 1, 0, 2, 0, 90, 16, ["Skin treatment", 80], "#3A3A3A", "Pawfect Kibble"],
+  ["Lulu", 2, 12, 0, 1, 2, 3, 6, 2, 2, 1, 1, 1, 1, 50, 3, 0, 150, 28, ["Vet check", 60], "#8E8E8E", null],
+  ["Tiger", 2, 48, 0, 1, 1, 2, 3, 2, 1, 1, 1, 1, 1, 0, 1, 0, 0, 0, ["A month of food", 90], "#E3A23C", "Kucing Bahagia Litter"],
+  ["Bobo", 1, 6, 0, 1, 1, 2, 2, 2, 1, 2, 1, 2, 1, 0, 5, 1, 380, 70, ["First vaccines", 45], "#D9B38C", null],
+];
+function initBoard() {
+  board.pets = DEMO.map((r, i) => {
+    const breed = r[1] === 2 ? 266 : 307, b = BR.find(x => x[0] === breed && x[1] === r[1]);
+    const v = [r[1] === 2 ? 1 : 0, r[2], breed === 307 ? 1 : 0, b ? b[3] : 0, r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11], r[12], r[13], r[14], r[15], r[16], r[17], r[18], 1];
+    return { id: "d" + i, name: r[0], type: r[1], age: r[2], risk: riskOf(v), need: r[19], raised: Math.round(r[19][1] * (0.15 + 0.12 * i)), color: r[20], sponsor: r[21], cheers: 0 };
+  });
+  renderBoard();
+}
+function chip(r) {
+  const b = M.adoption.base_rate;
+  if (r >= b * 1.25) return `<span class="chip">Likely long wait</span>`;
+  if (r <= b * 0.6) return `<span class="chip low">Likely adopted soon</span>`;
+  return `<span class="chip" style="background:#EEF1F6;color:#4A5573">Average wait</span>`;
+}
+function renderBoard() {
+  const ps = board.pets.slice().sort((a, b) => b.risk - a.risk);
+  $("#boardGrid").innerHTML = ps.map(p => `
+    <article class="pet" data-id="${p.id}">
+      <div class="art" style="background:${p.type === 2 ? "#DDEBF7" : "#FCEBD2"}"><canvas width="220" height="150" data-art="${p.id}" aria-label="Illustration of ${p.name}"></canvas></div>
+      <div class="body">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">${p.name}</h3>
+          ${chip(p.risk)}</div>
+        <div class="muted">${p.type === 2 ? "Cat" : "Dog"}, ${ageTxt(p.age)} · ${Math.round(p.risk * 100)}% chance of waiting 100+ days</div>
+        <div class="need"><b>${p.need[0]}</b>: RM${p.raised} of RM${p.need[1]}</div>
+        <div class="bar"><i style="width:${Math.min(100, 100 * p.raised / p.need[1])}%"></i></div>
+        <div class="muted">${p.sponsor ? `${p.sponsor} pays RM0.02 per verified cheer` : "No brand sponsor yet"} · ${p.cheers} cheers</div>
+        <div class="acts"><button class="btn small" data-act="sponsor" type="button">Sponsor this</button><button class="btn ghost small" data-act="cheer" type="button">Cheer</button></div>
+      </div>
+    </article>`).join("");
+  document.querySelectorAll("canvas[data-art]").forEach(c => { const p = board.pets.find(q => q.id === c.dataset.art); const x = c.getContext("2d"); drawCritter(x, 110, 82, 0.42, p.color, p.type === 2); });
+}
+$("#boardGrid").addEventListener("click", e => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  const pet = board.pets.find(p => p.id === b.closest(".pet").dataset.id);
+  if (b.dataset.act === "sponsor") openPay("sponsor", pet); else cheer(pet, e.isTrusted);
+});
+addEventListener("pointermove", () => { if ($("#board").classList.contains("on")) board.moves++; }, { passive: true });
+addEventListener("scroll", () => { const el = document.documentElement; board.scroll = Math.max(board.scroll, (scrollY + innerHeight) / el.scrollHeight); }, { passive: true });
+function sessionFeatures(ev, moves, scroll, opened) {
+  const ts = ev.map(e => e.t), gaps = [];
+  let prev = opened; for (const t of ts) { gaps.push(Math.min(600, Math.max(0.05, (t - prev) / 1000))); prev = t; }
+  const n = ev.length, dur = gaps.reduce((a, b) => a + b, 0), m = dur / n;
+  const sd = Math.sqrt(gaps.reduce((a, g) => a + (g - m) ** 2, 0) / n);
+  const distinct = new Set(ev.map(e => e.id)).size / n;
+  return [Math.log1p(n), n / Math.max(dur / 60, 1e-3), sd / m, Math.log10(Math.min(...gaps)), moves / n, Math.min(1, scroll), distinct, Math.log10(Math.max(0.05, gaps[0]))];
+}
+function botScore(f) { const B = M.bot; let z = B.intercept; f.forEach((v, i) => z += B.coef[i] * (v - B.mean[i]) / B.scale[i]); return sigmoid(z); }
+function updateShield(p, n) {
+  const bad = p >= M.bot.threshold, sh = $("#shield");
+  sh.classList.toggle("bad", bad);
+  $("#shieldTitle").textContent = bad ? "Cheers held for review" : "Your cheers count as real";
+  $("#shieldText").textContent = bad ? `This session looks automated (bot score ${p.toFixed(2)}). Its ${n} cheers will not trigger sponsor payments.` :
+    `Bot score ${p.toFixed(2)} after ${n} cheer${n === 1 ? "" : "s"}. Sponsors pay only for verified people.`;
+  return bad;
+}
+function cheer(pet, trusted) {
+  board.events.push({ t: performance.now(), id: pet.id });
+  pet.cheers++;
+  const n = board.events.length;
+  if (n < MIN_EVIDENCE) {  // too little behaviour to judge fairly: hold payouts as pending, never block
+    board.pending += pet.sponsor ? 0.02 : 0;
+    $("#shield").classList.remove("bad");
+    $("#shieldTitle").textContent = "Checking your cheers";
+    $("#shieldText").textContent = `Sponsor payments from this visit are pending until there is enough activity to verify it (${n} of ${MIN_EVIDENCE} actions). Nothing is blocked.`;
+    renderBoard(); if (trusted) toast(`You cheered ${pet.name}.`); return;
+  }
+  const p = botScore(sessionFeatures(board.events, board.moves, board.scroll, board.opened));
+  const bad = updateShield(p, n);
+  if (!bad && pet.sponsor) { pet.raised = Math.min(pet.need[1], +(pet.raised + 0.02).toFixed(2)); }
+  renderBoard(); if (trusted) toast(bad ? "Cheer recorded, but held for review." : `You cheered ${pet.name}.`);
+}
+$("#botDemo").onclick = () => {
+  // a scripted clicker: same pet, fixed 0.4 s interval, no pointer movement, no scrolling
+  const ev = [], t0 = performance.now(); for (let i = 0; i < 60; i++) ev.push({ t: t0 + 400 * (i + 1), id: "d0" });
+  const p = botScore(sessionFeatures(ev, 0, 0, t0)); updateShield(p, 60);
+  toast("Simulated bot: 60 cheers in 24 seconds.");
+};
+
+/* ---------- payments (simulated) and the Glow-Up Pack ---------- */
+let payCtx = null, payAmt = 10;
+function openPay(kind, pet) {
+  payCtx = { kind, pet };
+  const amts = kind === "glow" ? [5, 10, 20] : [10, 15, pet.need[1] - pet.raised > 0 ? Math.ceil(pet.need[1] - pet.raised) : 25];
+  payAmt = amts[1];
+  $("#payTitle").textContent = kind === "glow" ? "Glow-Up Pack" : `Sponsor ${pet.name}`;
+  $("#payText").textContent = kind === "glow" ? "Pay what you like, from RM5. The full amount goes to your chosen shelter fund." :
+    `Goes to ${pet.name}'s ${pet.need[0].toLowerCase()}. You will get a receipt and an update when it is paid for.`;
+  $("#amounts").innerHTML = amts.map(a => `<button type="button" aria-pressed="${a === payAmt}" data-a="${a}">RM${a}</button>`).join("");
+  $("#payOther").value = ""; $("#pay").showModal();
+}
+$("#amounts").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; payAmt = +b.dataset.a; $("#payOther").value = ""; document.querySelectorAll("#amounts button").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+$("#payCancel").onclick = () => $("#pay").close();
+$("#payGo").onclick = () => {
+  const other = +$("#payOther").value; const amt = other > 0 ? other : payAmt;
+  if (payCtx.kind === "glow" && amt < 5) { toast("The Glow-Up Pack starts at RM5."); return; }
+  $("#pay").close();
+  if (payCtx.kind === "glow") { toast(`Paid RM${amt} (simulated). Thank you.`); openGlow(); }
+  else { const p = payCtx.pet; p.raised = Math.min(p.need[1], p.raised + amt); renderBoard(); toast(`Paid RM${amt} to ${p.name}'s ${p.need[0].toLowerCase()} (simulated).`); }
+};
+function buildStory(fd) {
+  const name = fd.get("name") || "This little one", cat = fd.get("type") === "2", age = +fd.get("age");
+  const ageTxt = age < 12 ? `${age}-month-old` : `${Math.round(age / 12)}-year-old`;
+  const he = fd.get("gender") === "1" ? "He" : fd.get("gender") === "2" ? "She" : "They";
+  const facts = [];
+  if (fd.get("vacc") === "1") facts.push("vaccinated"); if (fd.get("dew") === "1") facts.push("dewormed"); if (fd.get("ster") === "1") facts.push("sterilised");
+  const own = (fd.get("desc") || "").toString().trim();
+  return `Meet ${name}, a ${ageTxt} ${cat ? "cat" : "dog"} looking for a home of ${he === "They" ? "their" : he === "He" ? "his" : "her"} own.\n\n` +
+    (own ? own.replace(/\s+$/, "") + (/[.!?]$/.test(own) ? " " : ". ") : "") +
+    `${he} ${he === "They" ? "are" : "is"} ${facts.length ? facts.join(", ") : "waiting for a first vet check"}, and ready to meet you.\n\n` +
+    `What ${name} enjoys: (add one favourite thing, like a toy or a nap spot).\nBest home: (say who ${name} gets on with: kids, other pets, a quiet flat).\n\n` +
+    `Can't adopt? Sponsor ${name}'s care or share this post. Every share helps.`;
+}
+async function openGlow() {
+  try { await document.fonts.ready; } catch {}
+  const fd = new FormData($("#lform"));
+  $("#story").value = buildStory(fd);
+  const c = $("#card"), x = c.getContext("2d");
+  x.fillStyle = "#FFC93C"; x.fillRect(0, 0, 1080, 1080);
+  if (lastPhoto) { const im = lastPhoto.img, s = Math.max(900 / im.naturalWidth, 700 / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s;
+    x.save(); roundRect(x, 90, 90, 900, 700, 40); x.clip(); x.drawImage(im, 90 + (900 - w) / 2, 90 + (700 - h) / 2, w, h); x.restore(); }
+  else { x.fillStyle = "#FCEBD2"; roundRect(x, 90, 90, 900, 700, 40); x.fill(); drawCritter(x, 540, 470, 1.6, "#C98A4B"); }
+  x.strokeStyle = "#1F2A44"; x.lineWidth = 8; roundRect(x, 90, 90, 900, 700, 40); x.stroke();
+  x.fillStyle = "#1F2A44"; x.font = "700 92px Fredoka, sans-serif"; x.fillText(`Adopt ${fd.get("name") || "me"}`, 90, 900);
+  x.font = "600 44px 'Nunito Sans', sans-serif"; x.fillText("or sponsor my care on FurFund", 90, 970);
+  $("#cardImg").src = c.toDataURL("image/png"); $("#glow").showModal();
+}
+function roundRect(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
+$("#copyStory").onclick = async () => { try { await navigator.clipboard.writeText($("#story").value); toast("Story copied."); } catch { $("#story").select(); toast("Select the text and copy it."); } };
+$("#glowClose").onclick = () => $("#glow").close();
+
+/* ---------- simple critter illustration (no stock photos needed) ---------- */
+function drawCritter(x, cx, cy, s, col, cat) {
+  x.save(); x.translate(cx, cy); x.scale(s, s); x.lineWidth = 6; x.strokeStyle = "#1F2A44"; x.fillStyle = col;
+  x.beginPath(); x.ellipse(0, 70, 120, 80, 0, 0, Math.PI * 2); x.fill(); x.stroke();
+  if (cat) { x.beginPath(); x.moveTo(-95, -60); x.lineTo(-70, -150); x.lineTo(-25, -95); x.closePath(); x.fill(); x.stroke(); x.beginPath(); x.moveTo(95, -60); x.lineTo(70, -150); x.lineTo(25, -95); x.closePath(); x.fill(); x.stroke(); }
+  else { x.beginPath(); x.ellipse(-100, -30, 35, 70, 0.4, 0, Math.PI * 2); x.fill(); x.stroke(); x.beginPath(); x.ellipse(100, -30, 35, 70, -0.4, 0, Math.PI * 2); x.fill(); x.stroke(); }
+  x.beginPath(); x.ellipse(0, -40, 100, 90, 0, 0, Math.PI * 2); x.fill(); x.stroke();
+  x.fillStyle = "#1F2A44"; [-38, 38].forEach(e => { x.beginPath(); x.arc(e, -50, 12, 0, Math.PI * 2); x.fill(); });
+  x.fillStyle = "#fff"; [-34, 42].forEach(e => { x.beginPath(); x.arc(e, -54, 4, 0, Math.PI * 2); x.fill(); });
+  x.fillStyle = "#1F2A44"; x.beginPath(); x.ellipse(0, -12, 16, 11, 0, 0, Math.PI * 2); x.fill();
+  x.beginPath(); x.moveTo(0, -2); x.quadraticCurveTo(-18, 18, -30, 6); x.moveTo(0, -2); x.quadraticCurveTo(18, 18, 30, 6); x.stroke();
+  x.restore();
+}
+
+/* ---------- money + metrics tables ---------- */
+function renderMoney() {
+  const E = M.economics, rows = E.table;
+  $("#econTable").innerHTML = `<tr><th>Case</th><th class="n">To shelters</th><th class="n">Running cost</th><th class="n">Raised per $1 spent</th></tr>` +
+    rows.map(r => `<tr><td>${r.index}</td><td class="n">$${r["funds to shelters / month (USD)"].toFixed(0)}</td><td class="n">$${r["running cost / month (USD)"].toFixed(2)}</td><td class="n">$${r["funds per $1 of cost"].toFixed(0)}</td></tr>`).join("");
+  $("#costTable").innerHTML = Object.entries(E.costs).map(([k, v]) => `<tr><td>${k}</td><td class="n">$${v.toFixed(2)}</td></tr>`).join("");
+  $("#kb").textContent = `${Math.round(document.getElementById("models").textContent.length / 1024)} KB`;
+  $("#adoptMetrics").innerHTML = `<tr><th>Long-wait model</th><th class="n">AUC</th><th class="n">Brier</th></tr>` +
+    M.adoption.metrics.map(m => `<tr><td>${m.model}</td><td class="n">${m["ROC AUC"].toFixed(3)}</td><td class="n">${m.Brier.toFixed(3)}</td></tr>`).join("");
+  $("#pawMetrics").innerHTML = `<tr><th>Photo appeal model</th><th class="n">RMSE</th><th class="n">Rank corr.</th></tr>` +
+    M.photo.metrics.map(m => `<tr><td>${m.model}</td><td class="n">${m.RMSE.toFixed(2)}</td><td class="n">${(+m.Spearman).toFixed(3)}</td></tr>`).join("");
+  $("#flagMetrics").innerHTML = `<tr><th>Photo problem detector</th><th class="n">How common</th><th class="n">AUC</th><th>Used for tips</th></tr>` +
+    M.photo_flag_table.map(m => `<tr><td>${m.flag}</td><td class="n">${Math.round(m.prevalence * 100)}%</td><td class="n">${m["OOF AUC"].toFixed(3)}</td><td>${m["used by coach"] ? "Yes" : "No"}</td></tr>`).join("");
+  $("#botMetrics").innerHTML = `<tr><th>Held-out test sessions</th><th class="n">Share flagged as bots</th></tr>` +
+    Object.entries(M.bot.heldout).map(([k, v]) => `<tr><td>${{ human: "Real people", naive_bot: "Fixed-interval bots", jitter_bot: "Random-interval bots", mimic_bot: "Human-mimicking bots (never seen in training)" }[k] || k}</td><td class="n">${(v * 100).toFixed(1)}%</td></tr>`).join("");
+}
+
+fillBreeds(); $("#breedSel").value = "307"; runListing(); initBoard(); renderMoney();
+</script>
+</body>
+</html>
