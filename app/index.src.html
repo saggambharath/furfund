@@ -142,9 +142,9 @@ footer{padding:30px 0 50px;color:var(--ink2);font-size:14px}
     </div>
     <div id="coachOut" aria-live="polite">
       <div class="tag teal">
-        <div class="sub">Photo appeal</div>
+        <div class="sub">Photo check</div>
         <div class="score">–</div>
-        <div>Your score appears here.</div>
+        <div>Problems to fix appear here.</div>
       </div>
       <div class="box" style="margin-top:18px">
         <h3>Free for every rescuer</h3>
@@ -254,7 +254,7 @@ footer{padding:30px 0 50px;color:var(--ink2);font-size:14px}
 </dialog>
 <dialog id="glow">
   <h2>Your Glow-Up Pack</h2>
-  <p class="muted">Copy the story into your listing. Download the card and share it.</p>
+  <p class="muted">Copy the story into your listing, then save the card below and share it.</p>
   <textarea id="story" style="width:100%;min-height:150px;border:2px solid var(--line);border-radius:8px;padding:10px"></textarea>
   <canvas id="card" width="1080" height="1080" hidden></canvas><img id="cardImg" alt="Sponsor card for your pet" style="width:100%;margin-top:10px;border:2px solid var(--ink);border-radius:var(--r-m)"><p class="muted" style="margin:6px 0 0">Long-press or right-click the card to save it.</p>
   <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap"><button class="btn" id="copyStory" type="button">Copy story</button><button class="btn ghost" id="glowClose" type="button">Close</button></div>
@@ -368,11 +368,12 @@ function runCoach(img) {
   tips.sort((a, b) => (b.p || 0) - (a.p || 0));
   if (!tips.length) tips.push({ warn: false, t: "Good to post", d: "No common photo problems found. Add 3 to 5 more photos from different angles." });
   lastPhoto = { img, pct, appeal };
+  const nFix = tips.filter(t => t.warn).length;
   $("#coachOut").innerHTML = `
-    <div class="tag">
-      <div class="sub">Photo appeal</div>
-      <div class="score">${pct}<small>${ord(pct)}</small></div>
-      <div>Better than ${pct}% of the rescue-pet photos the model was trained on.</div>
+    <div class="tag ${nFix ? "pink" : ""}">
+      <div class="sub">Photo check</div>
+      <div class="score">${nFix ? nFix + `<small> fix${nFix > 1 ? "es" : ""}</small>` : `Ready<small> to post</small>`}</div>
+      <div>Rough appeal guide: better than ${pct}% of the rescue-pet photos the model was trained on.</div>
     </div>
     <ul class="tips">${tips.slice(0, 4).map(t => `<li class="${t.warn ? "warn" : ""}"><b>${t.t}</b>${t.d}</li>`).join("")}</ul>
     <div class="box" style="margin-top:14px">
