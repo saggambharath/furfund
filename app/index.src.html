@@ -242,6 +242,7 @@ footer{padding:30px 0 50px;color:var(--ink2);font-size:14px}
     <table class="t" id="flagMetrics" style="margin-top:14px"></table>
     <p class="muted" style="margin-top:6px">"Tips right" is how often a tip shown on an unseen photo matches the human label. Each tip's threshold was set so it is right at least 60% of the time (blur reaches 59%).</p>
     <table class="t" id="botMetrics" style="margin-top:14px"></table>
+    <p class="muted" style="margin-top:6px">Simulated visits. The threshold blocks at most 0.5% of each group of people in training. Behaviour alone cannot catch a click farm spread thin across many real phones, or a bot that imitates people perfectly (as bots get closer to human, the catch rate falls to about 5%). So sponsor payouts also carry server-side rules: a cap per device per day, payment only after a 48-hour review, and a budget cap per sponsor.</p>
   </div>
 </section>
 
@@ -535,7 +536,7 @@ $("#toBoard").onclick = () => {
 };
 
 /* ---------- sponsor board + bot shield ---------- */
-const board = { opened: performance.now(), events: [], moves: 0, scroll: 0, pets: [], pending: 0 };
+const board = { opened: performance.now(), events: [], moves: 0, movesSince: 0, trail: [], lastDown: "mouse", scroll: 0, pets: [], pending: 0 };
 const MIN_EVIDENCE = 5;
 const ageTxt = a => a < 24 ? `${a} month${a === 1 ? "" : "s"}` : `${Math.round(a / 12)} years`;
 const DEMO = [
@@ -580,17 +581,45 @@ function renderBoard() {
 $("#boardGrid").addEventListener("click", e => {
   const b = e.target.closest("button[data-act]"); if (!b) return;
   const pet = board.pets.find(p => p.id === b.closest(".pet").dataset.id);
-  if (b.dataset.act === "sponsor") openPay("sponsor", pet); else cheer(pet, e.isTrusted);
+  if (b.dataset.act === "sponsor") openPay("sponsor", pet); else cheer(pet, e.isTrusted, cheerEvidence(e, b));
 });
-addEventListener("pointermove", () => { if ($("#board").classList.contains("on")) board.moves++; }, { passive: true });
+addEventListener("pointerdown", e => { board.lastDown = e.pointerType; }, { passive: true, capture: true });
+addEventListener("pointermove", e => {
+  if (!$("#board").classList.contains("on")) return;
+  board.moves++;
+  if (e.pointerType !== "touch") { board.movesSince++; board.trail.push([e.clientX, e.clientY, performance.now()]); if (board.trail.length > 400) board.trail.shift(); }
+}, { passive: true });
+// What the browser can see about one cheer: how it was made, the pointer path into the button, and where it landed.
+function cheerEvidence(e, btn) {
+  const t = performance.now(), mode = e.detail === 0 ? "key" : board.lastDown === "touch" ? "touch" : "mouse";
+  const ev = { mode, moves: Math.min(board.movesSince, 40) };
+  if (mode !== "key") { const r = btn.getBoundingClientRect(); ev.offset = Math.hypot((e.clientX - r.left - r.width / 2) / r.width, (e.clientY - r.top - r.height / 2) / r.height); }
+  const tr = board.trail.filter(q => t - q[2] <= 2000);
+  if (mode === "mouse" && ev.moves >= 3 && tr.length >= 3) {
+    let path = 0; const sp = [];
+    for (let i = 1; i < tr.length; i++) { const d = Math.hypot(tr[i][0] - tr[i - 1][0], tr[i][1] - tr[i - 1][1]), dt = (tr[i][2] - tr[i - 1][2]) / 1000; path += d; if (dt > 0) sp.push(d / dt); }
+    const m = sp.reduce((a, b) => a + b, 0) / Math.max(1, sp.length), sd = Math.sqrt(sp.reduce((a, v) => a + (v - m) ** 2, 0) / Math.max(1, sp.length));
+    ev.straight = path > 0 ? Math.hypot(tr.at(-1)[0] - tr[0][0], tr.at(-1)[1] - tr[0][1]) / path : 1;
+    ev.speed_cv = m > 0 ? sd / m : 0; ev.pause = (t - tr.at(-1)[2]) / 1000;
+  }
+  board.movesSince = 0; board.trail = [];
+  return ev;
+}
 addEventListener("scroll", () => { const el = document.documentElement; board.scroll = Math.max(board.scroll, (scrollY + innerHeight) / el.scrollHeight); }, { passive: true });
-function sessionFeatures(ev, moves, scroll, opened) {
-  const ts = ev.map(e => e.t), gaps = [];
-  let prev = opened; for (const t of ts) { gaps.push(Math.min(600, Math.max(0.05, (t - prev) / 1000))); prev = t; }
-  const n = ev.length, dur = gaps.reduce((a, b) => a + b, 0), m = dur / n;
+// Same 14 features, in the same order, as visit_features() in the notebook (checked by tests/test_bot_parity.mjs).
+function sessionFeatures(ev, scroll, opened) {
+  const gaps = []; let prev = opened;
+  for (const e of ev) { gaps.push(Math.min(600, Math.max(0.05, (e.t - prev) / 1000))); prev = e.t; }
+  const n = ev.length, dur = gaps.reduce((a, b) => a + b, 0), m = dur / n, N = M.bot.neutral;
   const sd = Math.sqrt(gaps.reduce((a, g) => a + (g - m) ** 2, 0) / n);
-  const distinct = new Set(ev.map(e => e.id)).size / n;
-  return [Math.log1p(n), n / Math.max(dur / 60, 1e-3), sd / m, Math.log10(Math.min(...gaps)), moves / n, Math.min(1, scroll), distinct, Math.log10(Math.max(0.05, gaps[0]))];
+  const mouse = ev.filter(e => e.mode === "mouse"), aimed = ev.filter(e => e.mode !== "key" && e.offset !== undefined), traced = mouse.filter(e => e.straight !== undefined);
+  const mean = (xs, k) => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : N[k];
+  return [Math.log1p(n), n / Math.max(dur / 60, 1e-3), sd / m, Math.log10(Math.min(...gaps)), Math.min(1, scroll),
+    new Set(ev.map(e => e.id)).size / n, Math.log10(Math.max(0.05, gaps[0])),
+    mouse.length / n, ev.filter(e => e.mode === "touch").length / n,
+    mouse.length ? mouse.reduce((a, e) => a + Math.min(e.moves, 40), 0) / mouse.length : 0,
+    mean(traced.map(e => e.straight), "straight"), mean(traced.map(e => e.speed_cv), "speed_cv"),
+    mean(aimed.map(e => e.offset), "offset"), mean(traced.map(e => Math.log10(Math.max(0.01, e.pause))), "log_pause")];
 }
 function botScore(f) { const B = M.bot; let z = B.intercept; f.forEach((v, i) => z += B.coef[i] * (v - B.mean[i]) / B.scale[i]); return sigmoid(z); }
 function updateShield(p, n) {
@@ -601,8 +630,8 @@ function updateShield(p, n) {
     `Bot score ${p.toFixed(2)} after ${n} cheer${n === 1 ? "" : "s"}. Sponsors pay only for verified people.`;
   return bad;
 }
-function cheer(pet, trusted) {
-  board.events.push({ t: performance.now(), id: pet.id });
+function cheer(pet, trusted, evidence) {
+  board.events.push({ t: performance.now(), id: pet.id, ...(evidence || { mode: "key", moves: 0 }) });
   pet.cheers++;
   const n = board.events.length;
   if (n < MIN_EVIDENCE) {  // too little behaviour to judge fairly: hold payouts as pending, never block
@@ -612,15 +641,15 @@ function cheer(pet, trusted) {
     $("#shieldText").textContent = `Sponsor payments from this visit are pending until there is enough activity to verify it (${n} of ${MIN_EVIDENCE} actions). Nothing is blocked.`;
     renderBoard(); if (trusted) toast(`You cheered ${pet.name}.`); return;
   }
-  const p = botScore(sessionFeatures(board.events, board.moves, board.scroll, board.opened));
+  const p = botScore(sessionFeatures(board.events, board.scroll, board.opened));
   const bad = updateShield(p, n);
   if (!bad && pet.sponsor) { pet.raised = Math.min(pet.need[1], +(pet.raised + 0.02).toFixed(2)); }
   renderBoard(); if (trusted) toast(bad ? "Cheer recorded, but held for review." : `You cheered ${pet.name}.`);
 }
 $("#botDemo").onclick = () => {
   // a scripted clicker: same pet, fixed 0.4 s interval, no pointer movement, no scrolling
-  const ev = [], t0 = performance.now(); for (let i = 0; i < 60; i++) ev.push({ t: t0 + 400 * (i + 1), id: "d0" });
-  const p = botScore(sessionFeatures(ev, 0, 0, t0)); updateShield(p, 60);
+  const ev = [], t0 = performance.now(); for (let i = 0; i < 60; i++) ev.push({ t: t0 + 400 * (i + 1), id: "d0", mode: "mouse", moves: 0, offset: 0 });
+  const p = botScore(sessionFeatures(ev, 0, t0)); updateShield(p, 60);
   toast("Simulated bot: 60 cheers in 24 seconds.");
 };
 
@@ -711,8 +740,11 @@ function renderMoney() {
                       : M.photo_flag_table.map(f => ({ flag: f.flag, prevalence: f.prevalence, auc: f["OOF AUC"], prec: f["used by coach"] ? "yes" : undefined }));
   $("#flagMetrics").innerHTML = `<tr><th>Photo problem detector</th><th class="n">How common</th><th class="n">AUC</th><th class="n">Tips right</th></tr>` +
     flagRows.map(m => `<tr><td>${m.flag}</td><td class="n">${Math.round(m.prevalence * 100)}%</td><td class="n">${m.auc.toFixed(3)}</td><td class="n">${m.prec === undefined ? "not used" : typeof m.prec === "number" ? Math.round(m.prec * 100) + "%" : m.prec}</td></tr>`).join("");
-  $("#botMetrics").innerHTML = `<tr><th>Held-out test sessions</th><th class="n">Share flagged as bots</th></tr>` +
-    Object.entries(M.bot.heldout).map(([k, v]) => `<tr><td>${{ human: "Real people", naive_bot: "Fixed-interval bots", jitter_bot: "Random-interval bots", mimic_bot: "Human-mimicking bots (never seen in training)" }[k] || k}</td><td class="n">${(v * 100).toFixed(1)}%</td></tr>`).join("");
+  const BOT_LABEL = { human_mouse: "People using a mouse", human_touch: "People on phones", human_key: "People using a keyboard", naive_bot: "Fixed-interval bots",
+    jitter_bot: "Random-interval bots", scripted_pointer_bot: "Bots that move the pointer in straight lines", mimic_bot: "Bots imitating human pointer paths",
+    ai_agent: "AI browsing agents", touch_spoof_bot: "Bots faking phone taps", click_farm: "Paid click farm (many cheers per visit)", spread_farm: "Paid click farm, spread thin (3 to 9 cheers per visit)" };
+  $("#botMetrics").innerHTML = `<tr><th>Held-out test visits</th><th class="n">Flagged</th><th>In training?</th></tr>` +
+    (M.bot.compare || []).map(r => `<tr><td>${BOT_LABEL[r.kind] || r.kind}</td><td class="n">${(r.logistic * 100).toFixed(1)}%</td><td>${r["seen in training"] === "no" ? "No" : "Yes"}</td></tr>`).join("");
 }
 
 fillBreeds(); $("#breedSel").value = "307"; runListing(); initBoard(); renderMoney();

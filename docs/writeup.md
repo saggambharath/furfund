@@ -4,7 +4,7 @@
 
 ## The problem
 
-Rescuers in Malaysia list thousands of pets, but a generic "Donate" button rarely moves anyone. The money a rescuer needs is specific: a RM45 vaccine, a RM120 sterilisation, a month of food. The pets that cost the most are the ones nobody adopts quickly. Rescuers also have no budget for AI tools that need paid APIs.
+A generic "Donate" button rarely moves anyone, yet a rescuer's needs are specific: a RM45 vaccine, a RM120 sterilisation, a month of food. The pets that cost most are the ones nobody adopts quickly, and rescuers cannot pay for AI APIs.
 
 Stayless (as in: shelter pets should stay less) is a free, browser-only toolkit with three ways to raise money, each powered by a model trained in the attached notebook:
 
@@ -26,9 +26,9 @@ Stayless keeps nothing; shelters receive the money less payment fees. **Simulate
 
 ## Data and models (all validated out-of-fold in the notebook)
 
-Data: the two PetFinder.my starter datasets (14,993 adoption profiles; 9,912 Pawpularity photos) plus documented synthetic session logs for the bot filter. Nothing is scraped from the live PetFinder.my site, and the demo pets are invented.
+Data: the two PetFinder.my starter datasets (14,993 adoption profiles; 9,912 Pawpularity photos) plus simulated visits for the bot filter. Nothing is scraped from PetFinder.my; the demo pets are invented.
 
-**1. Long-wait risk (adoption dataset).** Target: not adopted within 100 days (AdoptionSpeed = 4, 28% of pets). It uses only 20 fields a rescuer types into a listing form, so it works on brand-new pets. Validation is 5-fold **GroupKFold by RescuerID**, so no rescuer's pets appear in both train and validation (random folds leak rescuer style and inflate scores).
+**1. Long-wait risk (adoption dataset).** Target: not adopted within 100 days (AdoptionSpeed = 4, 28% of pets). It uses only 20 fields a rescuer types into a listing form, so it works on brand-new pets. Validation is 5-fold **GroupKFold by RescuerID**, so no rescuer's pets appear in both train and validation.
 
 | Model | ROC AUC | Log loss | Brier |
 |---|---|---|---|
@@ -38,7 +38,7 @@ Data: the two PetFinder.my starter datasets (14,993 adoption profiles; 9,912 Paw
 
 *A constant per-fold prior has no ranking power; it is listed for log loss and Brier.
 
-The model is well calibrated: in every risk decile, predicted and observed long-wait rates differ by 3 points or less. Among the 10% of pets it ranks riskiest, 63% really waited 100+ days, against 28% overall. AUC stays between 0.70 and 0.77 across species, age bands and photo counts. It is weakest for 4–12-month-olds (0.695) and for listings with no photos (0.631). Age, breed rarity and photo count carry most of the signal. The app also shows what-if changes ("add photos up to 5", "write an 80-word story"). Across 1,708 thin listings, adding photos and a story lowers modelled risk by 13.6 points on average. These are associations, not causal effects, and the app words them as tips.
+The model is well calibrated: in every risk decile, predicted and observed long-wait rates differ by 3 points or less. Among the 10% of pets it ranks riskiest, 63% really waited 100+ days, against 28% overall. AUC is weakest for 4–12-month-olds (0.695) and listings with no photos (0.631). Age, breed rarity and photo count carry most of the signal. The app also shows what-if changes ("add photos up to 5", "write an 80-word story"). Across 1,708 thin listings, adding photos and a story lowers modelled risk by 13.6 points on average. The app words these associations as tips, not causes.
 
 **2. Photo coach (Pawpularity dataset; separate GPU notebook).** My first version used 14 handcrafted image features and barely beat the mean. On a Kaggle GPU I then benchmarked seven frozen pretrained backbones on the same five folds. DINOv2-small (22M parameters) nearly matched CLIP ViT-L/14 (303M) at a size a browser can run.
 
@@ -57,15 +57,17 @@ The same model detects the 12 human-labelled photo problems. AUCs: Collage 0.99,
 
 Backbone and heads ship as one 33 MB ONNX file with 8-bit block-wise weights, run by onnxruntime-web. Plain int8 moved predictions by 1.8 points on average, so I compared six schemes; the shipped one moves them by 0.14. onnxruntime-web reproduces Kaggle's Python outputs to within 5e-5. Browser-style resizing shifts predictions by 0.2–0.45 points and JPEG quality 70 by 1.6. The page answers instantly with v1, upgrades when the full model has downloaded (once, then cached), and falls back to v1 if it cannot load.
 
-**3. Bot filter for paid cheers.** No labelled data exists for this product, so I simulate sessions: humans, fixed-interval bots and random-interval bots. A fourth, human-mimicking bot type is **held out of training** to estimate performance on new attackers. A logistic model on 8 behaviour features (timing variability, pointer movement, scroll depth and others) runs in the browser. Its threshold is set to block at most 1% of real people.
+**3. Bot filter for paid cheers.** With no labelled data, I simulate visits: people on phones, with a mouse and with a keyboard, plus three training bot types. A logistic model on 14 browser-visible features (timing, scrolling, pointer-path straightness and speed variation, where on the button the click lands, pause before clicking) runs in the browser. Its threshold blocks at most 0.5% of each group of people, so phone and keyboard users are not penalised for having no pointer path. Four attacker types are **held out of training**.
 
-| Held-out sessions | Flagged |
+| Held-out simulated visits | Flagged |
 |---|---|
-| Real people | 0.7% |
-| Fixed- and random-interval bots | 100% |
-| Human-mimicking bots (unseen) | 78% |
+| People on phone / mouse / keyboard | 0.0% / 0.4% / 0.8% |
+| Interval and straight-line bots (seen) | 100% |
+| Pointer-imitating bots, AI browsing agents, fake phone taps (unseen) | 100% |
+| Click farm, 40+ cheers per visit (unseen) | 100% |
+| Click farm spread thin, 3–9 cheers per visit (unseen) | 0.1% |
 
-Fewer than 5 actions are never judged. Payouts stay pending, with server-side daily caps per device and a 48-hour review before sponsors are billed. These catch what the model misses.
+Boosted trees caught only 42% of the unseen imitating bots and none of the farm, so the simpler logistic model ships. Making the imitating bot steadily more human drops its catch rate from 100% to 5%, and a thinly spread farm is invisible to behaviour. So payouts also carry server-side rules: fewer than 5 actions are never judged, a daily cap per device, a 48-hour review before sponsors are billed, and a budget cap per sponsor. Browser and notebook compute identical features (difference 7e-14).
 
 All tree models export to flat arrays with a 10-line browser evaluator; a JavaScript-vs-Python test gives identical outputs, and the compressed adoption model matches LightGBM to within 1e-5.
 
@@ -83,13 +85,12 @@ The notebook runs a Monte Carlo (20,000 draws) over explicit assumption ranges:
 | Funds to shelters (USD) | 88 | 132 | 195 |
 | Running cost (USD) | 0.80 | 0.80 | 0.80 |
 
-Running cost is low because inference happens on the user's device. Static hosting and CDN fit free tiers; the photo model adds about 10 GB per 1,000 users if 30% check a photo, free on static CDNs and about $0.20 at $0.02/GB. A serverless checkout and bot-scoring endpoint plus a database cost about $30/month at 50k MAU, which is $0.60 per 1,000. A small single-shelter deployment pays roughly $1–2 per month in total.
+Inference happens on the user's device. Static hosting and CDN fit free tiers; the photo model adds about 10 GB per 1,000 users if 30% check a photo, free on static CDNs and about $0.20 at $0.02/GB. A serverless checkout and bot-scoring endpoint plus a database cost about $30/month at 50k MAU, which is $0.60 per 1,000. A small single-shelter deployment pays roughly $1–2 per month in total.
 
 ## Limitations
 
 - Fundraising conversion rates are assumptions taken from benchmarks, not measured on Stayless users. A pilot with one shelter is the next step.
 - The adoption data is historical (Malaysia, about 2018), so risk scores need re-fitting on recent listings.
-- The bot filter was trained on simulated sessions. Real traffic logs would replace the simulator.
-- What-if tips reflect correlation in past listings, not proven causes.
+- The bot filter was trained on simulated visits; real traffic logs would replace the simulator, and its 100% catch rates hold only for the attackers simulated.
 - Appeal predictions shrink toward the middle; the specific photo-problem tips are the useful part.
 - The 33 MB photo model is the price of free, private, on-device inference; slow connections get the quick model first.
